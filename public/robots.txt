@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sabrositas-de-mi-tierra.pages.dev/sitemap.xml

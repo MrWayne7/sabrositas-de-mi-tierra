@@ -1,0 +1,73 @@
+/* ---------- Viaje 3D: Del maíz a tu mano ---------- */
+.viaje{position:relative;height:820vh;background:var(--tierra)}
+@media (max-width:760px){ .viaje{height:640vh} }
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.poster{position:absolute;inset:0;background:var(--tierra) center/cover no-repeat;transition:opacity 1.2s ease}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(43,26,16,.25),rgba(43,26,16,.55))}
+.gl-on .poster{opacity:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
+.gl-on #gl{opacity:1}
+.gl-lost #gl,.gl-off #gl{visibility:hidden}
+.gl-lost .poster{opacity:1}
+#harina{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fffaf0 0,#fbefd8 55%,#f3dfbd 100%)}
+
+.v-ui{position:absolute;inset:0;pointer-events:none;color:#fff}
+.v-ui::before{content:"";position:absolute;inset:0 0 auto 0;height:min(52vh,460px);background:linear-gradient(180deg,rgba(43,26,16,.62),rgba(43,26,16,.28) 55%,rgba(43,26,16,0));pointer-events:none}
+.v-ui::after{content:"";position:absolute;inset:auto 0 0 0;height:180px;background:linear-gradient(0deg,rgba(43,26,16,.45),rgba(43,26,16,0));pointer-events:none}
+.v-ui a,.v-ui button{pointer-events:auto}
+.v-title{position:absolute;left:var(--pad);right:var(--pad);top:calc(110px + env(safe-area-inset-top,0px));max-width:760px;text-shadow:0 2px 30px rgba(60,30,0,.35)}
+.v-title h1{font-size:var(--fs-4);color:#fff}
+.v-title p{font-size:var(--fs-1);font-weight:700;margin-top:14px;max-width:36ch;color:#fff6e2}
+.v-hint{position:absolute;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;font-size:.95rem;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.v-hint i{width:2px;height:44px;background:linear-gradient(#fff,transparent);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.cap{position:absolute;left:var(--pad);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(440px,calc(100vw - 2*var(--pad)));background:rgba(43,26,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,241,210,.16);border-radius:22px;padding:18px 20px;opacity:0;transform:translateY(12px);transition:opacity .4s ease,transform .5s var(--ease)}
+.cap.on{opacity:1;transform:none}
+.cap .n{font-family:"Baloo 2";font-weight:800;color:var(--dorado-claro);font-size:1rem}
+.cap h2{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.4rem);color:#fff;margin:2px 0 4px}
+.cap p{font-weight:600;color:#f3dfc0}
+
+.bar{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px}
+.bar-line{position:relative;flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.22)}
+#bar-fill{position:absolute;inset:0;border-radius:4px;background:var(--dorado);transform-origin:left;transform:scaleX(0)}
+.bar-tick{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;display:grid;place-items:center}
+.bar-tick::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(43,26,16,.35);transition:transform .2s}
+.bar-tick:hover::before{transform:scale(1.4)}
+#bar-idx{font-family:"Baloo 2";font-weight:800;min-width:56px;text-align:right;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.v-tools{position:absolute;right:var(--pad);top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.chipbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(43,26,16,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,241,210,.25);color:#fff;font-weight:800;font-size:.92rem;text-decoration:none}
+.chipbtn:hover{background:rgba(43,26,16,.85)}
+.chipbtn svg{width:18px;height:18px}
+#sound[aria-pressed="true"]{background:var(--dorado);color:var(--tierra);border-color:transparent}
+
+.v-final-in{position:absolute;left:var(--pad);right:var(--pad);top:calc(110px + env(safe-area-inset-top,0px));text-align:left;max-width:560px}
+.v-final{position:absolute;inset:0;opacity:0;pointer-events:none}
+.v-final h2{font-size:var(--fs-3);color:#fff;text-shadow:0 2px 24px rgba(60,30,0,.45)}
+.v-final p{font-weight:700;color:#fff6e2;margin:10px 0 20px;max-width:36ch;text-shadow:0 1px 14px rgba(60,30,0,.5)}
+.v-final .hero-actions{margin-top:0}
+
+#loader{position:fixed;inset:0;z-index:120;background:var(--tierra);display:grid;place-items:center;transition:opacity .7s ease,visibility .7s}
+#loader.done{opacity:0;visibility:hidden}
+.load-in{display:flex;flex-direction:column;align-items:center;gap:18px;color:var(--masa)}
+.grano{position:relative;width:64px;height:84px}
+.grano svg{position:absolute;inset:0;width:100%;height:100%}
+.grano .fillw{position:absolute;inset:0;clip-path:path("M32 2C14 2 4 22 4 44c0 22 12 38 28 38s28-16 28-38C60 22 50 2 32 2z");overflow:hidden}
+#load-fill{position:absolute;inset:0;background:linear-gradient(180deg,#f6c56b,#e0932c);transform-origin:bottom;transform:scaleY(0)}
+.load-row{display:flex;gap:14px;font-weight:800;font-size:.95rem}
+#load-n{font-family:"Baloo 2";color:var(--dorado-claro);min-width:3ch}
+
+/* sin WebGL o con movimiento reducido: el viaje se vuelve una portada fija */
+.gl-off .viaje{height:auto}
+.gl-off .stage{position:relative;height:auto;min-height:88vh;display:flex;align-items:flex-end}
+.gl-off .cap,.gl-off .bar,.gl-off .v-hint,.gl-off #sound,.gl-off .v-final{display:none}
+.gl-off .v-ui{position:relative;inset:auto;width:100%;min-height:88vh}
+.hideui .v-ui,.hideui .nav,.hideui .mbar,.hideui #loader{display:none!important}
+
+/* receta en palabras */
+.receta ol{list-style:none;display:grid;gap:clamp(14px,2vw,22px);counter-reset:r;max-width:860px}
+.receta li{counter-increment:r;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;background:#fff;border:2px solid var(--borde);border-radius:22px;padding:22px}
+.receta li::before{content:counter(r);font-family:"Baloo 2";font-weight:800;font-size:2rem;line-height:1;width:54px;height:54px;border-radius:50%;background:var(--masa);color:var(--dorado-hondo);display:grid;place-items:center}
+.receta h3{font-size:1.4rem;margin-bottom:4px}
+.receta p{color:var(--texto-2);font-weight:600}
+@media (max-width:760px){ .cap{bottom:calc(76px + env(safe-area-inset-bottom,0px))} .v-tools{top:calc(80px + env(safe-area-inset-top,0px));left:var(--pad);right:var(--pad);flex-direction:row;justify-content:flex-start} .chipbtn{min-height:40px;padding:0 13px;font-size:.86rem} .v-title{top:calc(138px + env(safe-area-inset-top,0px))} .v-final-in{top:calc(138px + env(safe-area-inset-top,0px))} }

@@ -1,0 +1,707 @@
+#!/usr/bin/env python3
+"""
+Sabrositas De Mi Tierra — generador del sitio.
+
+Uso:   python3 build.py
+Lee datos.json + fuente/ y escribe el sitio listo para publicar en public/.
+Solo usa la librería estándar de Python (no hay que instalar nada).
+"""
+import datetime
+import hashlib
+import html
+import json
+import os
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(ROOT, "fuente")
+OUT = os.path.join(ROOT, "public")
+D = json.load(open(os.path.join(ROOT, "datos.json"), encoding="utf-8"))
+
+NEG = D["negocio"]
+URL = D["url"].rstrip("/")
+CIUDAD = D.get("ciudad", "").strip()
+EN_CIUDAD = (" en " + CIUDAD) if CIUDAD else ""
+HOY = datetime.date.today().isoformat()
+PRODS = D["productos"]
+PID = {p["id"]: p for p in PRODS}
+WA = "".join(c for c in D.get("whatsapp", "") if c.isdigit())
+
+def e(s):
+    return html.escape(str(s), quote=True)
+
+def money(n):
+    return "$" + "{:,}".format(int(n)).replace(",", ".")
+
+def ld(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>"
+
+# ---------------------------------------------------------------- assets
+VER = {}
+def asset(rel):
+    """Ruta pública con huella de versión para que el caché largo no sirva archivos viejos."""
+    if rel not in VER:
+        p = os.path.join(OUT, rel.lstrip("/"))
+        h = hashlib.md5(open(p, "rb").read()).hexdigest()[:8] if os.path.exists(p) else "0"
+        VER[rel] = rel + "?v=" + h
+    return VER[rel]
+
+def img(name):
+    return "/img/" + name
+
+# ---------------------------------------------------------------- iconos
+I = {
+    "wa": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.06 24l1.69-6.16A11.87 11.87 0 0 1 .16 11.9C.16 5.33 5.5 0 12.06 0a11.82 11.82 0 0 1 8.41 3.49 11.82 11.82 0 0 1 3.48 8.42c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 0 1-5.69-1.45zm6.6-3.81c1.68 1 3.28 1.59 5.39 1.59a9.9 9.9 0 0 0 9.89-9.88 9.88 9.88 0 0 0-9.88-9.9A9.9 9.9 0 0 0 2.17 11.9c0 2.23.65 3.9 1.75 5.65l-1 3.65zm11.39-5.47c-.07-.12-.27-.2-.57-.35s-1.76-.87-2.03-.97-.47-.15-.67.15-.77.97-.94 1.17-.35.22-.65.07a8.1 8.1 0 0 1-2.39-1.47 9 9 0 0 1-1.65-2.06c-.17-.3 0-.46.13-.6l.45-.52c.15-.17.2-.3.3-.5s.05-.37-.03-.52-.67-1.62-.92-2.22c-.24-.58-.49-.5-.67-.51h-.57a1.1 1.1 0 0 0-.8.37 3.35 3.35 0 0 0-1.04 2.49 5.8 5.8 0 0 0 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63a4.1 4.1 0 0 0 1.87.12c.57-.09 1.76-.72 2-1.41s.25-1.29.18-1.41z"/></svg>',
+    "cart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>',
+    "plus": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    "arrow": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    "fire": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-7 0-4.5-4-7-4.5-11-2.5 2-3.5 4.5-3.5 6.5C9.5 9 9 7.5 9 6c-2.5 2-4 5-4 8.5C5 19 8 22 12 22z"/></svg>',
+    "hand": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V5a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a8 8 0 0 1-8 8h-1a7 7 0 0 1-5.6-2.8L2 15a2 2 0 0 1 3-2.6L7 14"/></svg>',
+    "pin": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11.5a7 7 0 0 1 14 0C19 15.4 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    "sound": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    "skip": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l7 7-7 7M14 5l7 7-7 7"/></svg>',
+}
+LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z" fill="#E0932C"/>'
+        '<path d="M22 6a28 28 0 0 1 0 52" fill="none" stroke="#A85B12" stroke-width="2.5"/><circle cx="38" cy="24" r="2.6" fill="#A85B12"/><circle cx="44" cy="36" r="2.2" fill="#A85B12"/><circle cx="35" cy="42" r="1.8" fill="#A85B12"/></svg>')
+FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z' fill='%23E0932C'/%3E%3C/svg%3E")
+
+NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"),
+       ("/preguntas/", "Preguntas", "preguntas"), ("/3d/", "Viaje 3D", "3d")]
+
+# ---------------------------------------------------------------- datos de negocio para schema
+def business(extra=None):
+    b = {
+        "@context": "https://schema.org", "@type": "Restaurant", "@id": URL + "/#negocio",
+        "name": NEG, "url": URL + "/", "image": URL + img("og-sabrositas.jpg"), "logo": URL + img("logo.png"),
+        "servesCuisine": ["Colombiana", "Empanadas", "Arepas"], "priceRange": "$",
+        "description": "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso, fritas al momento" + EN_CIUDAD + ".",
+        "acceptsReservations": False,
+        "hasMenu": {"@type": "Menu", "name": "Menú", "url": URL + "/#menu", "hasMenuSection": {"@type": "MenuSection", "name": "Nuestros sabores",
+            "hasMenuItem": [{"@type": "MenuItem", "name": p["nombre"], "description": p["resumen"], "url": URL + "/" + p["id"] + "/",
+                             "offers": {"@type": "Offer", "price": p["precio"], "priceCurrency": "COP"}} for p in PRODS]}},
+    }
+    if WA:
+        b["telephone"] = "+" + WA
+    if CIUDAD:
+        addr = {"@type": "PostalAddress", "addressLocality": CIUDAD, "addressCountry": "CO"}
+        if D.get("departamento"):
+            addr["addressRegion"] = D["departamento"]
+        if D.get("direccion"):
+            addr["streetAddress"] = D["direccion"]
+        b["address"] = addr
+        b["areaServed"] = D.get("zona_entrega") or CIUDAD
+    if D.get("horario"):
+        b["openingHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "dayOfWeek": h["dias"], "opens": h["abre"], "closes": h["cierra"]} for h in D["horario"]]
+    same = [x for x in (D.get("instagram"), D.get("facebook")) if x]
+    if same:
+        b["sameAs"] = same
+    if extra:
+        b.update(extra)
+    return b
+
+def crumbs_ld(items):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": URL + u} for i, (u, n) in enumerate(items)]}
+
+def crumbs_html(items):
+    lis = []
+    for i, (u, n) in enumerate(items):
+        if i == len(items) - 1:
+            lis.append('<li aria-current="page">' + e(n) + "</li>")
+        else:
+            lis.append('<li><a href="' + u + '">' + e(n) + "</a></li>")
+    return '<nav aria-label="Ruta"><ol class="crumbs">' + "".join(lis) + "</ol></nav>"
+
+# ---------------------------------------------------------------- piezas comunes
+def wa_btn(label, msg, origen, cls="btn btn-wa"):
+    icon = "" if cls == "link" else I["wa"]
+    return '<a class="' + cls + '" href="https://wa.me/' + WA + '" data-wa="' + e(msg) + '" data-origen="' + e(origen) + '">' + icon + "<span>" + e(label) + "</span></a>"
+
+def nav_html(active, dark):
+    links = "".join('<a href="' + h + '"' + (' aria-current="page"' if k == active else "") + ">" + t + "</a>" for h, t, k in NAV)
+    return f'''<header class="nav{" on-dark" if dark else ""}" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="{e(NEG)}, inicio">{LOGO}<span>Sabrositas<small>De Mi Tierra</small></span></a>
+    <nav class="nav-links" id="nav-links" aria-label="Principal">{links}</nav>
+    <div class="nav-cta">
+      {wa_btn("Pedir", "Quiero hacer un pedido.", "nav")}
+      <button class="cart-btn" type="button" data-open-cart aria-label="Ver mi pedido">{I["cart"]}<span class="cart-n">0</span></button>
+      <button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links"><i></i><i></i></button>
+    </div>
+  </div>
+</header>'''
+
+def foot_html():
+    contacto = []
+    if WA:
+        contacto.append('<li><a href="https://wa.me/' + WA + '" data-wa="Quiero hacer un pedido." data-origen="pie">WhatsApp' + ((" " + e(D["telefono_visible"])) if D.get("telefono_visible") else "") + "</a></li>")
+    else:
+        contacto.append('<li><a href="https://wa.me/" data-wa="Quiero hacer un pedido." data-origen="pie">Pedir por WhatsApp</a></li>')
+    if D.get("instagram"):
+        contacto.append('<li><a href="' + e(D["instagram"]) + '" rel="noopener" target="_blank">Instagram</a></li>')
+    if D.get("facebook"):
+        contacto.append('<li><a href="' + e(D["facebook"]) + '" rel="noopener" target="_blank">Facebook</a></li>')
+    if D.get("google_resenas"):
+        contacto.append('<li><a href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></li>')
+    datos = []
+    if D.get("direccion") or CIUDAD:
+        datos.append("<p>" + e(", ".join(x for x in (D.get("direccion", ""), CIUDAD, D.get("departamento", "")) if x)) + "</p>")
+    if D.get("horario_texto"):
+        datos.append("<p>" + e(D["horario_texto"]) + "</p>")
+    menu = "".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)
+    firma = D.get("firma") or {}
+    sello = (' · <a href="' + e(firma["url"]) + '" rel="noopener">' + e(firma["texto"]) + "</a>") if firma.get("url") else ""
+    return f'''<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="/">{LOGO}<span>Sabrositas<small>De Mi Tierra</small></span></a>
+        <p class="about">Negocio familiar de empanadas y arepas{e(EN_CIUDAD)}. Masa de maíz, receta de la casa y fritas al momento de tu pedido.</p>
+        {"".join(datos)}
+      </div>
+      <div><h2>Menú</h2><ul>{menu}<li><a href="/#menu">Ver todo el menú</a></li></ul></div>
+      <div><h2>Pedidos</h2><ul><li><a href="/domicilios/">Domicilios</a></li><li><a href="/pedidos-grandes/">Pedidos grandes y eventos</a></li><li><a href="/preguntas/">Preguntas frecuentes</a></li><li><a href="/3d/">Viaje 3D: del maíz a tu mano</a></li></ul></div>
+      <div><h2>Contacto</h2><ul>{"".join(contacto)}</ul></div>
+    </div>
+    <div class="foot-bottom"><span>© <span data-year>{datetime.date.today().year}</span> {e(NEG)}{sello}</span><a href="/privacidad/">Privacidad y datos personales</a></div>
+  </div>
+</footer>'''
+
+def chrome_tail(pagina_nombre):
+    cfg = {
+        "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/",
+        "lenis": "/js/lenis.min.js", "analitica": D.get("analitica", {}),
+        "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": img("t-" + p["id"] + ".webp")} for p in PRODS},
+    }
+    return f'''<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="veil" data-close-cart></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="cart-h">
+    <div class="head"><h2 id="cart-h">Tu pedido</h2><button class="x" type="button" data-close-cart aria-label="Cerrar">✕</button></div>
+    <div class="list" id="cart-list"></div>
+    <div class="foot2">
+      <div class="tot"><b>Total</b><span class="n" id="cart-total">$0</span></div>
+      <p class="note">El domicilio se confirma por WhatsApp según tu zona.</p>
+      <a class="btn btn-wa" id="checkout" href="https://wa.me/{WA}">{I["wa"]}<span>Enviar pedido por WhatsApp</span></a>
+    </div>
+  </aside>
+</div>
+<div class="mbar" id="mbar">
+  <button class="btn mcart" type="button" data-open-cart aria-label="Ver mi pedido">{I["cart"]}<span class="cart-n">0</span></button>
+  {wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "barra_movil")}
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="cookies" id="cookies" hidden><p>Usamos cookies de analítica para saber qué páginas sirven y mejorar el sitio. ¿Nos dejas?</p><div class="row"><button class="btn btn-aji" id="ck-si" type="button">Sí, está bien</button><button class="btn btn-ghost" id="ck-no" type="button">No, gracias</button></div></div>
+<script>window.SAB_CFG={json.dumps(cfg, ensure_ascii=False)};</script>
+<script src="{asset("/js/site.js")}" defer></script>'''
+
+def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sabrositas.jpg", pagina="", head_extra="", tail_extra="", noindex=False, body_cls=""):
+    canon = URL + path
+    schemas = "\n".join(ld(s) for s in schema)
+    robots = "noindex, follow" if noindex else "index, follow, max-image-preview:large"
+    doc = f'''<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{canon}">
+<meta name="robots" content="{robots}">
+<meta name="theme-color" content="#2B1A10">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:site_name" content="{e(NEG)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{canon}">
+<meta property="og:image" content="{URL}{img(og)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{FAVICON}">
+<link rel="apple-touch-icon" href="{img("logo.png")}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
+<link rel="stylesheet" href="{asset("/css/site.css")}">
+{head_extra}
+{schemas}
+</head>
+<body class="{body_cls}">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+{nav_html(active, dark)}
+<main id="contenido">
+{body}
+</main>
+{foot_html()}
+{chrome_tail(pagina)}
+{tail_extra}
+</body>
+</html>
+'''
+    out = os.path.join(OUT, path.strip("/"), "index.html") if path.endswith("/") else os.path.join(OUT, path.lstrip("/"))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", encoding="utf-8").write(doc)
+    PAGES.append((path, noindex))
+
+PAGES = []
+FRASE = {"portada": "principal", "viaje 3D": "del viaje 3D", "404": "de error"}
+for _p in PRODS:
+    FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
+
+def prod_card(p, h="h3", lazy=True):
+    tag = '<span class="prod-tag">' + e(p["etiqueta"]) + "</span>" if p.get("etiqueta") else ""
+    ld_ = ' loading="lazy" decoding="async"' if lazy else ""
+    return f'''<article class="prod">
+  <a class="prod-img" href="/{p["id"]}/" tabindex="-1" aria-hidden="true"><img src="{img("c-" + p["id"] + ".webp")}" alt="" width="800" height="600"{ld_} style="view-transition-name:img-{p["id"]}">{tag}</a>
+  <div class="prod-body">
+    <{h}><a href="/{p["id"]}/">{e(p["nombre"])}</a></{h}>
+    <p>{e(p["resumen"])}</p>
+    <div class="prod-foot">
+      <span class="price">{money(p["precio"])}<small>c/u</small></span>
+      <button class="add" type="button" data-add="{p["id"]}" aria-label="Agregar {e(p["nombre"])} al pedido">{I["plus"]}<span>Agregar</span></button>
+    </div>
+    <a class="prod-more" href="/{p["id"]}/">Ver detalle de {e(p["corto"].lower())}</a>
+  </div>
+</article>'''
+
+def menu_grid(h="h3", lazy=True):
+    return '<div class="menu-grid">' + "".join(prod_card(p, h, lazy) for p in PRODS) + "</div>"
+
+def faq_html(items):
+    return '<div class="faq">' + "".join("<details><summary>" + e(q) + '</summary><div class="a">' + "".join("<p>" + a + "</p>" for a in ans) + "</div></details>" for q, ans in items) + "</div>"
+
+def cta_final(titulo, texto, msg, origen):
+    return f'''<section class="sec oscuro cta-final">
+  <div class="wrap">
+    <h2>{e(titulo)}</h2>
+    <p>{e(texto)}</p>
+    <div class="hero-actions">{wa_btn("Pedir por WhatsApp", msg, origen)}<button class="btn btn-line" type="button" data-open-cart>{I["cart"]}<span>Ver mi pedido</span></button></div>
+  </div>
+</section>'''
+
+# ---------------------------------------------------------------- preguntas (fuente única: portada, /preguntas y schema)
+def preguntas():
+    zona = D.get("zona_entrega") or ""
+    q = []
+    q.append(("¿Hacen domicilios?", ["Sí. Haces tu pedido por WhatsApp y te lo llevamos" + (" en " + e(zona) if zona else " en nuestra zona de cobertura") + ". "
+              + ("El domicilio cuesta " + e(D["costo_domicilio"]) + "." if D.get("costo_domicilio") else "Te confirmamos el valor del domicilio según tu dirección.")
+              + ' Más detalles en <a href="/domicilios/">domicilios</a>.']))
+    if D.get("horario_texto"):
+        q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"]) + "."]))
+    q.append(("¿Las empanadas son fritas al momento?", ["Sí. Las armamos con anticipación, pero las freímos cuando llega tu pedido para que te lleguen crocantes y calienticas."]))
+    q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, con queso."]))
+    q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
+    q.append(("¿Cuánto se demora el pedido?", ["Depende de la cantidad y de tu zona. Al recibir tu mensaje te decimos el tiempo estimado de entrega."]))
+    q.append(("¿Hacen pedidos grandes para eventos?", ['Sí, para reuniones, cumpleaños, oficinas y eventos. Escríbenos con tiempo desde <a href="/pedidos-grandes/">pedidos grandes</a> para confirmar disponibilidad.']))
+    q.append(("¿Puedo combinar sabores en un mismo pedido?", ["Claro. Agrega lo que quieras al pedido desde el menú: empanadas de carne, de pollo y arepas, en las cantidades que necesites."]))
+    return q
+
+def faq_ld(items):
+    import re
+    strip = lambda s: re.sub("<[^>]+>", "", s)
+    return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": html.unescape(strip(" ".join(a)))}} for q, a in items]}
+
+# ================================================================ páginas
+def build_home():
+    facts = [(I["fire"], "Fritas al momento"), (I["hand"], "Hechas a mano")]
+    if D.get("zona_entrega") or CIUDAD:
+        facts.append((I["pin"], "Domicilios" + ((" en " + D["zona_entrega"]) if D.get("zona_entrega") else EN_CIUDAD)))
+    else:
+        facts.append((I["pin"], "Domicilios en tu zona"))
+    facts_html = "".join("<li>" + ic + e(t) + "</li>" for ic, t in facts)
+    linea3 = ("en " + CIUDAD) if CIUDAD else "fritas al momento"
+    revs = ""
+    if D.get("resenas"):
+        cards = "".join('<figure class="rev"><div class="stars" aria-label="' + str(r.get("estrellas", 5)) + ' de 5">' + "★" * int(r.get("estrellas", 5)) + "</div><blockquote><p>" + e(r["texto"]) + "</p></blockquote><figcaption><b>" + e(r["nombre"]) + "</b></figcaption></figure>" for r in D["resenas"])
+        extra = ('<p style="margin-top:20px"><a class="link" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Ver todas las reseñas en Google</a></p>') if D.get("google_resenas") else ""
+        revs = '<section class="sec"><div class="wrap"><div class="sec-head"><h2>Lo que dicen quienes ya las probaron</h2></div><div class="revs">' + cards + "</div>" + extra + "</div></section>"
+    elif D.get("google_resenas"):
+        revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
+    body = f'''<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-grid">
+    <div>
+      <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
+      <p class="lede">Papa con carne, papa con pollo y arepa de maíz con queso. Receta de familia, masa de maíz y entrega en tu zona.</p>
+      <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="#menu">Ver el menú</a></div>
+      <ul class="hero-facts">{facts_html}</ul>
+    </div>
+    <div class="hero-art">
+      <div class="halo" aria-hidden="true"></div>
+      <img src="{img("hero.webp")}" alt="Empanadas doradas y una arepa con queso servidas sobre hoja de plátano" width="1000" height="1000" fetchpriority="high">
+      <span class="badge" aria-hidden="true">¡Recién<br>fritas!</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="menu" aria-labelledby="menu-h" style="padding-top:clamp(40px,6vw,72px)">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores.</p></div>
+    {menu_grid("h3", lazy=False)}
+    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Imágenes ilustrativas.</p>
+  </div>
+</section>
+
+<section class="sec papel" style="padding-block:clamp(36px,5vw,56px)">
+  <div class="wrap">
+    <a class="viaje-inv" href="/3d/">
+      <img src="{img("t-viaje.webp")}" alt="" width="300" height="300" loading="lazy">
+      <div><h2>Del maíz a tu mano</h2><p>Mira en 3D cómo se hace una empanada: de la mazorca a la masa, del relleno a la paila. Con sonido de cocina.</p></div>
+      <span class="go" aria-hidden="true">{I["arrow"]}</span>
+    </a>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="como-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="como-h">Así pides</h2><p>Sin apps ni comisiones: directo con nosotros.</p></div>
+    <ol class="steps">
+      <li><h3>Arma tu pedido</h3><p>Agrega empanadas y arepas desde el menú. El pedido se guarda mientras navegas.</p></li>
+      <li><h3>Envíalo por WhatsApp</h3><p>Con un toque se abre WhatsApp con tu pedido escrito. Solo agregas nombre y dirección.</p></li>
+      <li><h3>Recíbelo calientico</h3><p>Lo freímos al momento y te confirmamos el tiempo de entrega y el total.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec papel" aria-label="Más formas de pedir" style="padding-block:clamp(40px,6vw,72px)">
+  <div class="wrap duo">
+    <a class="tile t1" href="/pedidos-grandes/"><h3>Pedidos grandes y eventos</h3><p>Cumpleaños, reuniones, oficinas. Te cotizamos por cantidad y coordinamos la hora de entrega.</p><span class="link">Cotizar un pedido grande</span></a>
+    <a class="tile t2" href="/domicilios/"><h3>Domicilios{e(EN_CIUDAD)}</h3><p>Zona de cobertura, horario, formas de pago y cómo funciona la entrega.</p><span class="link">Ver zona de entrega</span></a>
+  </div>
+</section>
+
+{revs}
+
+<section class="sec" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="faq-h">Preguntas rápidas</h2></div>
+    {faq_html(preguntas()[:4])}
+    <p style="margin-top:22px"><a class="link" href="/preguntas/">Ver todas las preguntas</a></p>
+  </div>
+</section>
+
+{cta_final("¿Antojado? Te las freímos ya.", "Escríbenos y en un momento te confirmamos tu pedido.", "Quiero hacer un pedido.", "cta_final_portada")}'''
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": NEG, "url": URL + "/", "inLanguage": "es-CO", "publisher": {"@id": URL + "/#negocio"}}
+    title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
+    desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
+    page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
+         head_extra='<link rel="preload" as="image" href="' + img("hero.webp") + '" fetchpriority="high">')
+
+def build_products():
+    for p in PRODS:
+        others = [o for o in PRODS if o["id"] != p["id"]]
+        chips = "".join("<li>" + e(x) + "</li>" for x in p.get("ingredientes", []))
+        desc_html = "".join("<p>" + e(x) + "</p>" for x in p.get("descripcion", []))
+        pair = PID.get("arepa-maiz-queso") if p["id"] != "arepa-maiz-queso" else others[0]
+        pair = pair or others[0]
+        body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])}
+    <div class="pd">
+      <figure class="pd-img"><img src="{img("p-" + p["id"] + ".webp")}" alt="{e(p["nombre"])} recién hecha, ilustración" width="1000" height="1000" fetchpriority="high" style="view-transition-name:img-{p["id"]}"><figcaption>Imagen ilustrativa</figcaption></figure>
+      <div>
+        <h1>{e(p["nombre"])}{e(EN_CIUDAD)}</h1>
+        <p class="lede">{e(p["resumen"])}</p>
+        <div class="pd-buy">
+          <div class="row"><span class="price">{money(p["precio"])}<small>c/u</small></span>
+            <div class="qty" data-qty><button type="button" aria-label="Menos">−</button><output id="qty" aria-live="polite">1</output><button type="button" aria-label="Más">+</button></div></div>
+          <div class="actions">
+            <button class="add" type="button" data-add="{p["id"]}" data-qty-from="#qty">{I["plus"]}<span>Agregar al pedido</span></button>
+            <a class="btn btn-wa" href="https://wa.me/{WA}" data-wa-now="{p["id"]}" data-qty-from="#qty">{I["wa"]}<span>Pedir ya</span></a>
+          </div>
+        </div>
+        <div class="prose">
+          {desc_html}
+          <h2>Qué lleva</h2>
+          <ul class="chips">{chips}</ul>
+          <h2>Cómo te llega</h2>
+          <p>Se fríe cuando confirmamos tu pedido y sale directo a tu casa. Si quieres ver todo el proceso, del maíz a la paila, mira el <a href="/3d/">viaje 3D de nuestras empanadas</a>.</p>
+          <p>Para reuniones o eventos, pídela por cantidad desde <a href="/pedidos-grandes/">pedidos grandes</a>. Para saber si llegamos a tu barrio, revisa <a href="/domicilios/">domicilios</a>.</p>
+          <h2>Va bien con</h2>
+          <p><a href="/{pair["id"]}/">{e(pair["nombre"])}</a>: {e(pair["resumen"][0].lower() + pair["resumen"][1:])}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec papel" aria-labelledby="mas-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="mas-h">Completa tu pedido</h2></div>
+    <div class="menu-grid">{"".join(prod_card(o, "h3") for o in others)}</div>
+  </div>
+</section>
+{cta_final("Pídela calientica", "Agrega al pedido y envíalo por WhatsApp, o pide ya con un toque.", "Quiero pedir " + p["nombre"].lower() + ".", "cta_final_" + p["id"])}'''
+        prod_ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nombre"], "description": " ".join(p.get("descripcion", [])) or p["resumen"],
+                   "image": [URL + img("p-" + p["id"] + ".webp")], "brand": {"@type": "Brand", "name": NEG}, "category": "Comida colombiana",
+                   "offers": {"@type": "Offer", "url": URL + "/" + p["id"] + "/", "price": p["precio"], "priceCurrency": "COP",
+                              "availability": "https://schema.org/InStock", "seller": {"@id": URL + "/#negocio"}}}
+        title = p["nombre"] + EN_CIUDAD + " | " + NEG
+        desc = p["resumen"] + " " + money(p["precio"]) + " c/u. Frita al momento" + EN_CIUDAD + ". Pídela por WhatsApp con domicilio."
+        page("/" + p["id"] + "/", title, desc, body, schema=[prod_ld, crumbs_ld([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])],
+             og="og-" + p["id"] + ".jpg", pagina=p["corto"].lower())
+
+def build_domicilios():
+    zona = D.get("zona_entrega")
+    barrios = D.get("barrios") or []
+    info = []
+    info.append("<div><b>Zona</b><span>" + (e(zona) if zona else "Escríbenos tu dirección y te confirmamos si llegamos.") + "</span></div>")
+    info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"]) if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
+    info.append("<div><b>Domicilio</b><span>" + (e(D["costo_domicilio"]) if D.get("costo_domicilio") else "El valor depende de tu zona; te lo decimos antes de despachar.") + "</span></div>")
+    info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
+    bl = ("<h2>Barrios donde entregamos</h2><ul>" + "".join("<li>" + e(b) + "</li>" for b in barrios) + "</ul><p>¿Tu barrio no está en la lista? Escríbenos igual: muchas veces sí llegamos.</p>") if barrios else ""
+    body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), ("/domicilios/", "Domicilios")])}
+    <h1>Domicilios de empanadas y arepas{e(EN_CIUDAD)}</h1>
+    <p class="lede">Pides por WhatsApp, las freímos al momento y te las llevamos calienticas. Sin apps de domicilios: pides directo a la familia.</p>
+    <div class="hero-actions">{wa_btn("Pedir domicilio", "Quiero un domicilio. Mi dirección es: ", "domicilios_hero")}<a class="btn btn-ghost" href="/#menu">Ver el menú</a></div>
+  </div>
+</section>
+<section class="sec" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap">
+    <div class="info">{"".join(info)}</div>
+    <div class="prose" style="margin-top:40px">
+      {bl}
+      <h2>Cómo funciona</h2>
+      <ol class="steps" style="margin-top:16px">
+        <li><h3>Haces el pedido</h3><p>Desde el <a href="/#menu">menú</a> o escribiéndonos directo por WhatsApp.</p></li>
+        <li><h3>Confirmamos</h3><p>Te decimos el total con domicilio y el tiempo estimado de entrega.</p></li>
+        <li><h3>Freímos y despachamos</h3><p>Salen de la paila al domicilio para que lleguen crocantes.</p></li>
+      </ol>
+      <h2>¿Es para muchas personas?</h2>
+      <p>Si necesitas varias docenas para una reunión, un cumpleaños o la oficina, mira <a href="/pedidos-grandes/">pedidos grandes y eventos</a> para coordinar con tiempo.</p>
+    </div>
+  </div>
+</section>
+{cta_final("Te las llevamos calienticas", "Escríbenos tu dirección y lo que quieres pedir.", "Quiero un domicilio.", "cta_final_domicilios")}'''
+    page("/domicilios/", "Domicilios de empanadas" + EN_CIUDAD + " | " + NEG,
+         "Domicilios de empanadas y arepas" + EN_CIUDAD + ". Zona de entrega, horario y formas de pago. Pide por WhatsApp y te las llevamos fritas al momento.",
+         body, active="domicilios", schema=[crumbs_ld([("/", "Inicio"), ("/domicilios/", "Domicilios")])], pagina="domicilios")
+
+def build_grandes():
+    body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), ("/pedidos-grandes/", "Pedidos grandes")])}
+    <h1>Empanadas para eventos y pedidos grandes{e(EN_CIUDAD)}</h1>
+    <p class="lede">Cumpleaños, reuniones familiares, oficinas, novenas o la previa del partido. Te cotizamos por cantidad y coordinamos la hora para que lleguen recién fritas.</p>
+  </div>
+</section>
+<section class="sec" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap pd" style="align-items:start">
+    <form class="form" id="form-grande" aria-labelledby="fg-h">
+      <h2 id="fg-h" style="font-size:var(--fs-2)">Cotiza en 3 datos</h2>
+      <label>Tu nombre<input name="nombre" autocomplete="name" required></label>
+      <label>¿Para qué fecha?<input name="fecha" type="date" required></label>
+      <label>Cantidad aproximada
+        <select name="cantidad" required><option value="">Elige una opción</option><option>1 a 2 docenas</option><option>3 a 5 docenas</option><option>6 a 10 docenas</option><option>Más de 10 docenas</option></select></label>
+      <button class="btn btn-wa" type="submit">{I["wa"]}<span>Enviar por WhatsApp</span></button>
+      <p class="fine">Se abre WhatsApp con estos datos. No guardamos nada en la página. <a href="/privacidad/">Privacidad</a>.</p>
+    </form>
+    <div class="prose">
+      <h2 style="margin-top:0">Qué puedes pedir</h2>
+      <ul>{"".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)}</ul>
+      <p>Puedes combinar sabores en el mismo pedido. Dinos cuántas personas son y te ayudamos a calcular.</p>
+      <h2>Para que todo salga bien</h2>
+      <ul>
+        <li>Escríbenos con tiempo para confirmar disponibilidad en la fecha.</li>
+        <li>Acordamos la hora de entrega para freírlas justo antes.</li>
+        <li>Te confirmamos el total y el domicilio por WhatsApp antes de empezar.</li>
+      </ul>
+      <p>¿Es algo más pequeño? Pide directo desde el <a href="/#menu">menú</a> o revisa <a href="/domicilios/">domicilios</a>.</p>
+    </div>
+  </div>
+</section>
+{cta_final("¿Prefieres hablarlo directo?", "Escríbenos y cuadramos cantidades, sabores y hora.", "Quiero cotizar un pedido grande.", "cta_final_grandes")}'''
+    page("/pedidos-grandes/", "Empanadas para eventos y pedidos grandes" + EN_CIUDAD + " | " + NEG,
+         "Empanadas y arepas por docenas para cumpleaños, reuniones y oficinas" + EN_CIUDAD + ". Cotiza en 3 datos por WhatsApp y te las llevamos recién fritas.",
+         body, active="grandes", schema=[crumbs_ld([("/", "Inicio"), ("/pedidos-grandes/", "Pedidos grandes")])], pagina="pedidos grandes")
+
+def build_preguntas():
+    items = preguntas()
+    body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), ("/preguntas/", "Preguntas frecuentes")])}
+    <h1>Preguntas frecuentes</h1>
+    <p class="lede">Lo que más nos preguntan por WhatsApp sobre pedidos, domicilios y nuestras empanadas.</p>
+  </div>
+</section>
+<section class="sec" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap">{faq_html(items)}
+    <p style="margin-top:26px;font-weight:700">¿No está tu pregunta? {wa_btn("Pregúntanos por WhatsApp", "Tengo una pregunta: ", "preguntas", "link")}</p>
+  </div>
+</section>
+{cta_final("¿Listo para pedir?", "Arma tu pedido en el menú y envíalo por WhatsApp.", "Quiero hacer un pedido.", "cta_final_preguntas")}'''
+    page("/preguntas/", "Preguntas frecuentes | " + NEG,
+         "Domicilios, horarios, formas de pago, pedidos grandes y cómo hacemos nuestras empanadas y arepas" + EN_CIUDAD + ".",
+         body, active="preguntas", schema=[faq_ld(items), crumbs_ld([("/", "Inicio"), ("/preguntas/", "Preguntas frecuentes")])], pagina="preguntas")
+
+def build_3d():
+    vcss = open(os.path.join(SRC, "viaje", "viaje.css"), encoding="utf-8").read()
+    pasos = [
+        ("El maizal", "Todo empieza con maíz amarillo. La mazorca se deshoja y se desgrana."),
+        ("La masa", "El grano se muele y se amasa hasta que la masa queda suave y se deja estirar."),
+        ("El disco", "Con el rodillo se abre la masa en un disco delgado, parejo para que fría bien."),
+        ("El relleno", "Va la papa con carne guisada, o con pollo desmechado. Se dobla en media luna y se cierra con repulgue."),
+        ("La paila", "Aceite bien caliente. Se fríe cuando llega tu pedido, se voltea y sale doradita."),
+        ("A tu mano", "Sale crocante y calientica, lista para comer junto a una arepa de maíz con queso."),
+    ]
+    receta = "".join("<li><div><h3>" + e(t) + "</h3><p>" + e(d) + "</p></div></li>" for t, d in pasos)
+    body = f'''<section class="viaje" id="viaje" aria-labelledby="v-h">
+  <div class="stage">
+    <div class="poster" style="background-image:url({img("viaje-poster.webp")})" aria-hidden="true"></div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div id="harina" aria-hidden="true"></div>
+    <div class="v-ui">
+      <div class="v-title" id="v-title">
+        <h1 id="v-h">Del maíz a tu mano</h1>
+        <p>Así se hace una empanada de {e(NEG)}. Baja despacio.</p>
+      </div>
+      <div class="v-tools">
+        <a class="chipbtn" href="#receta" data-skip>{I["skip"]}<span>Saltar el viaje</span></a>
+        <button class="chipbtn" id="sound" type="button" aria-pressed="false">{I["sound"]}<span>Oír la cocina</span></button>
+      </div>
+      <div class="v-hint" id="v-hint" aria-hidden="true"><span>Desliza para empezar</span><i></i></div>
+      <div class="cap" id="cap" aria-live="polite"><div class="n" id="cap-n">01</div><h2 id="cap-t">El maizal</h2><p id="cap-s"></p></div>
+      <div class="v-final" id="v-final"><div class="v-final-in">
+        <h2>Ya está lista. ¿Te la llevamos?</h2>
+        <p>Pide ahora y la freímos para ti.</p>
+        <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Vi el viaje 3D y quiero pedir.", "viaje_final")}<a class="btn btn-line" href="#pide" data-skip>Ver el menú</a></div>
+      </div></div>
+      <div class="bar"><div class="bar-line" id="bar-line"><span id="bar-fill"></span></div><span id="bar-idx">01 / 06</span></div>
+    </div>
+  </div>
+</section>
+<section class="sec receta" id="receta" aria-labelledby="receta-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="receta-h">La receta, paso a paso</h2><p>Lo mismo que viste en el viaje, en palabras.</p></div>
+    <ol>{receta}</ol>
+  </div>
+</section>
+<section class="sec papel" id="pide" aria-labelledby="pide-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="pide-h">Ahora, pídelas</h2><p>Agrega al pedido y envíalo por WhatsApp.</p></div>
+    {menu_grid("h3")}
+  </div>
+</section>
+{cta_final("Recién salidas de la paila", "Te confirmamos el pedido por WhatsApp en un momento.", "Vi el viaje 3D y quiero pedir.", "cta_final_3d")}'''
+    loader = f'''<div id="loader" role="status" aria-live="polite"><div class="load-in">
+  <div class="grano" aria-hidden="true"><div class="fillw"><span id="load-fill"></span></div><svg viewBox="0 0 64 84"><path d="M32 2C14 2 4 22 4 44c0 22 12 38 28 38s28-16 28-38C60 22 50 2 32 2z" fill="none" stroke="#F6C56B" stroke-width="3"/></svg></div>
+  <div class="load-row"><span>Calentando la paila</span><span id="load-n">000</span></div>
+</div></div>'''
+    head = ("<style>" + vcss + "</style>\n" + '<link rel="preload" as="script" href="' + asset("/js/three.min.js") + '">' +
+            '<link rel="preload" as="image" href="' + img("viaje-poster.webp") + '">')
+    tail = (loader + '\n<script>window.VIAJE_LIBS={three:"' + asset("/js/three.min.js") + '",lenis:"' + asset("/js/lenis.min.js") + '"};</script>\n'
+            '<script src="' + asset("/js/viaje.js") + '" defer></script>')
+    vid = {"@context": "https://schema.org", "@type": "WebPage", "name": "Del maíz a tu mano: así se hace una empanada", "url": URL + "/3d/",
+           "description": "Viaje 3D por el proceso de una empanada de " + NEG + ": maíz, masa, relleno, paila y plato.", "isPartOf": {"@id": URL + "/#negocio"},
+           "primaryImageOfPage": URL + img("og-3d.jpg")}
+    page("/3d/", "Del maíz a tu mano: así se hace una empanada | " + NEG,
+         "Un viaje 3D por la cocina de " + NEG + ": la mazorca, la masa de maíz, el relleno de papa con carne, la paila y el plato. Mira cómo hacemos cada empanada.",
+         body, active="3d", dark=True, schema=[vid, crumbs_ld([("/", "Inicio"), ("/3d/", "Viaje 3D")])], og="og-3d.jpg", pagina="viaje 3D",
+         head_extra=head, tail_extra=tail, body_cls="p-viaje")
+
+def build_privacidad():
+    body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), ("/privacidad/", "Privacidad")])}
+    <h1>Privacidad y tratamiento de datos personales</h1>
+    <p class="lede">Cómo usamos los datos que nos compartes al hacer un pedido.</p>
+  </div>
+</section>
+<section class="sec" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap prose">
+    <h2>Quién es responsable</h2>
+    <p>{e(NEG)}, negocio familiar{e(EN_CIUDAD)}. Puedes escribirnos por <a href="https://wa.me/{WA}" data-wa="Tengo una consulta sobre mis datos personales." data-origen="privacidad">WhatsApp</a> para cualquier consulta sobre tus datos.</p>
+    <h2>Qué datos recibimos</h2>
+    <p>Cuando haces un pedido por WhatsApp nos compartes tu nombre, tu número, tu dirección y lo que quieres pedir. Esta página no guarda esos datos: el pedido se arma en tu navegador y se envía directamente a WhatsApp.</p>
+    <p>Tu pedido en curso se guarda solo en tu propio navegador (almacenamiento local) para que no se pierda mientras navegas. Puedes borrarlo vaciando el pedido.</p>
+    <h2>Para qué los usamos</h2>
+    <ul><li>Preparar y entregar tu pedido.</li><li>Confirmarte el total, el tiempo de entrega y resolver novedades.</li><li>Responder tus preguntas.</li></ul>
+    <p>No vendemos ni compartimos tus datos con terceros para publicidad.</p>
+    <h2>Analítica</h2>
+    <p>Medimos visitas de forma agregada para saber qué páginas sirven. Si en algún momento usamos herramientas que requieran cookies, te pediremos permiso antes de activarlas.</p>
+    <h2>Tus derechos</h2>
+    <p>De acuerdo con la Ley 1581 de 2012, puedes conocer, actualizar, rectificar y pedir que eliminemos tus datos personales, y revocar la autorización que nos diste. Escríbenos por WhatsApp y lo atendemos.</p>
+    <p>Última actualización: {HOY}.</p>
+  </div>
+</section>'''
+    page("/privacidad/", "Privacidad y datos personales | " + NEG, "Cómo trata " + NEG + " los datos que compartes al hacer un pedido por WhatsApp.",
+         body, schema=[crumbs_ld([("/", "Inicio"), ("/privacidad/", "Privacidad")])], pagina="privacidad")
+
+def build_404():
+    body = f'''<section class="page-hero" style="min-height:70vh">
+  <div class="wrap">
+    <h1>Esta empanada se nos quemó</h1>
+    <p class="lede">La página que buscas no existe o cambió de lugar. Pero el menú sí está calientico.</p>
+    <div class="hero-actions"><a class="btn btn-aji" href="/#menu">Ver el menú</a>{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "404", "btn btn-ghost")}</div>
+  </div>
+</section>
+<section class="sec papel"><div class="wrap">{menu_grid("h2")}</div></section>'''
+    page("/404.html", "Página no encontrada | " + NEG, "La página no existe. Mira el menú de " + NEG + ".", body, pagina="404", noindex=True)
+
+# ================================================================ archivos de servidor
+def build_server_files():
+    urls = []
+    for path, noidx in PAGES:
+        if noidx or path.endswith(".html"):
+            continue
+        pr = "1.0" if path == "/" else ("0.9" if path.strip("/") in PID else "0.7")
+        urls.append("  <url><loc>" + URL + path + "</loc><lastmod>" + HOY + "</lastmod><priority>" + pr + "</priority></url>")
+    open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n")
+    open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write("User-agent: *\nAllow: /\n\nSitemap: " + URL + "/sitemap.xml\n")
+    open(os.path.join(OUT, "_headers"), "w", encoding="utf-8").write("""/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/img/*
+  Cache-Control: public, max-age=2592000
+""")
+
+# ================================================================ main
+def main():
+    if os.path.exists(OUT):
+        try:
+            shutil.rmtree(OUT)
+        except OSError:
+            print("Aviso: no se pudo limpiar public/, se sobrescriben los archivos.")
+    for d in ("css", "js", "img"):
+        os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    shutil.copy(os.path.join(SRC, "sitio", "site.css"), os.path.join(OUT, "css", "site.css"))
+    shutil.copy(os.path.join(SRC, "sitio", "site.js"), os.path.join(OUT, "js", "site.js"))
+    shutil.copy(os.path.join(SRC, "viaje", "viaje.js"), os.path.join(OUT, "js", "viaje.js"))
+    for f in ("three.min.js", "lenis.min.js"):
+        shutil.copy(os.path.join(SRC, "vendor", f), os.path.join(OUT, "js", f))
+    imgdir = os.path.join(SRC, "img")
+    if os.path.isdir(imgdir):
+        for f in os.listdir(imgdir):
+            if not f.startswith("."):
+                shutil.copy(os.path.join(imgdir, f), os.path.join(OUT, "img", f))
+    build_home(); build_products(); build_domicilios(); build_grandes(); build_preguntas(); build_3d(); build_privacidad(); build_404()
+    build_server_files()
+
+    print("Listo: " + str(len(PAGES)) + " páginas en public/")
+    falta = []
+    if not CIUDAD: falta.append("ciudad")
+    if not WA: falta.append("whatsapp")
+    if not D.get("zona_entrega"): falta.append("zona_entrega")
+    if not D.get("horario_texto"): falta.append("horario_texto")
+    if not D.get("precios_confirmados"): falta.append("precios_confirmados (revisa los precios y pon true)")
+    if not D.get("instagram"): falta.append("instagram")
+    if falta:
+        print("Pendiente en datos.json: " + ", ".join(falta))
+    missing = [n for n in ("hero.webp", "viaje-poster.webp", "og-sabrositas.jpg") if not os.path.exists(os.path.join(OUT, "img", n))]
+    if missing:
+        print("Faltan imágenes en fuente/img: " + ", ".join(missing))
+
+if __name__ == "__main__":
+    main()

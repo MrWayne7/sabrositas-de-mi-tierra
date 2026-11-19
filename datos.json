@@ -1,0 +1,81 @@
+{
+  "_LEEME": "Edita este archivo y corre: python3 build.py  — Los campos vacíos se ocultan solos en la página. Precios en pesos, sin puntos.",
+
+  "negocio": "Sabrositas De Mi Tierra",
+  "url": "https://sabrositas-de-mi-tierra.pages.dev",
+
+  "ciudad": "",
+  "departamento": "",
+  "direccion": "",
+  "zona_entrega": "",
+  "barrios": [],
+  "costo_domicilio": "",
+
+  "whatsapp": "",
+  "telefono_visible": "",
+  "pagos": "efectivo o transferencia",
+
+  "horario_texto": "",
+  "horario": [],
+
+  "instagram": "",
+  "facebook": "",
+  "google_resenas": "",
+
+  "analitica": {
+    "cloudflare_token": "",
+    "ga4": "",
+    "clarity": ""
+  },
+
+  "precios_confirmados": false,
+
+  "productos": [
+    {
+      "id": "empanada-papa-carne",
+      "nombre": "Empanada de papa con carne",
+      "corto": "Papa con carne",
+      "precio": 3000,
+      "etiqueta": "La clásica",
+      "resumen": "Papa amarilla y carne bien guisada, envuelta en masa de maíz crocante. La de toda la vida.",
+      "ingredientes": ["Masa de maíz", "Papa", "Carne guisada"],
+      "descripcion": [
+        "Nuestra empanada clásica: masa de maíz, papa y carne guisada con receta de la casa. Se arma a mano, se cierra con repulgue y se fríe cuando haces el pedido, no antes.",
+        "Por fuera queda doradita y crocante; por dentro, la papa se deshace con el jugo de la carne. Va bien para el algo, para una reunión o para comer en el camino."
+      ]
+    },
+    {
+      "id": "empanada-papa-pollo",
+      "nombre": "Empanada de papa con pollo",
+      "corto": "Papa con pollo",
+      "precio": 3000,
+      "etiqueta": "Favorita",
+      "resumen": "Pollo desmechado con papa y guiso casero. Suavecita y con sabor.",
+      "ingredientes": ["Masa de maíz", "Papa", "Pollo desmechado"],
+      "descripcion": [
+        "Pollo desmechado y papa, con el guiso de la casa, dentro de la misma masa de maíz de nuestras empanadas. Es más suave que la de carne.",
+        "Se fríe al momento, así que te llega calientica. Si no te decides, pide mitad y mitad: en el pedido puedes combinar sabores sin problema."
+      ]
+    },
+    {
+      "id": "arepa-maiz-queso",
+      "nombre": "Arepa de maíz con queso",
+      "corto": "Arepa con queso",
+      "precio": 5000,
+      "etiqueta": "Bien quesuda",
+      "resumen": "Maíz asado y queso derretido que se estira. Doradita al punto.",
+      "ingredientes": ["Maíz", "Queso"],
+      "descripcion": [
+        "Arepa de maíz con queso, asada hasta que se tuesta por fuera y el queso se derrite por dentro. Es la compañera perfecta de las empanadas o un antojo completo por sí sola.",
+        "Te la entregamos calientica para que el queso todavía se estire. Pídela junto a tus empanadas en el mismo pedido."
+      ]
+    }
+  ],
+
+  "resenas": [],
+
+  "firma": {
+    "texto": "Sitio por BASHI",
+    "url": "https://studiobashi.com"
+  }
+}
