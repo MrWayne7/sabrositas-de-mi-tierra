@@ -824,6 +824,7 @@ def build_servidor():
     n = dict(reglas(), guardar_dias=RES["guardar_dias"], precios={p["id"]: p["precio"] for p in PRODS}, nombres={p["id"]: p["nombre"] for p in PRODS})
     open(os.path.join(OUT, "functions", "_negocio.js"), "w", encoding="utf-8").write("export const N = " + json.dumps(n, ensure_ascii=False) + ";\n")
     shutil.copytree(os.path.join(SRC, "panel"), os.path.join(OUT, "panel"), dirs_exist_ok=True)
+    open(os.path.join(OUT, "_redirects"), "w").write("/wrangler.toml / 301\n")      # Pages lo sube junto con el sitio
     open(os.path.join(OUT, "wrangler.toml"), "w").write('name = "sabrositas-de-mi-tierra"\ncompatibility_date = "2026-09-01"\npages_build_output_dir = "."\n\n[[durable_objects.bindings]]\nname = "ALMACEN"\nclass_name = "Reservas"\nscript_name = "sabrositas-reservas"\n')
 
 def build_preguntas():
