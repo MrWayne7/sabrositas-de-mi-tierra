@@ -4,7 +4,7 @@
   "url": "https://sabrositas-de-mi-tierra.pages.dev",
   "ciudad": "Bogotá",
   "departamento": "Bogotá D.C.",
-  "direccion": "Carrera 49b con calle 171, Villa del Prado",
+  "direccion": "Carrera 49B # 171-19, Villa del Prado",
   "zona_entrega": "el norte de Bogotá (Suba y Usaquén)",
   "barrios": [
     "Villa del Prado",
@@ -21,7 +21,7 @@
   "costo_domicilio": "",
   "whatsapp": "573245026518",
   "telefono_visible": "324 502 6518",
-  "pagos": "efectivo o transferencia",
+  "pagos": "efectivo, Nequi, transferencia o llave",
   "horario_texto": "de lunes a sábado, de 3:00 p.m. a 10:00 p.m.",
   "horario": [
     {
@@ -37,7 +37,7 @@
       "cierra": "22:00"
     }
   ],
-  "fechas_cerradas": [],
+  "fechas_cerradas": ["2026-12-25", "2027-01-01"],
   "mapa": {
     "place_id": "ChIJC3cw0u-FP44RgbGe8Gwll38",
     "lat": 4.7535373,

@@ -39,8 +39,8 @@ def chrome(args, html, tmp, n):
 
 def main():
     hora = D["horario_texto"][0].upper() + D["horario_texto"][1:]; tel = D["telefono_visible"].replace(" ", "&nbsp;")
-    local = hoja(D["precio_local"], 1056, 212, 178, f'<div class="qr">{QR}</div><div><h3>¿La quieres en tu casa?</h3><p>Escanea el código o escríbenos por WhatsApp al {tel}.<br>A domicilio aplica el precio de la página.<br>{hora}</p></div>')
-    dom = hoja(D["precio_pagina"], 1020, 206, 154, f'<div><h3>Pide por WhatsApp: {tel}</h3><p>Domicilios en Suba y Usaquén. El valor del domicilio va aparte.<br>{hora}<br>{D["url"].replace("https://", "")}</p></div>')
+    local = hoja(D["precio_local"], 1056, 212, 178, f'<div class="qr">{QR}</div><div><h3>¿La quieres en tu casa?</h3><p>Escanea el código o escríbenos por WhatsApp al {tel}.<br>Ají incluido. A domicilio aplica el precio de la página.<br>{hora}</p></div>')
+    dom = hoja(D["precio_pagina"], 1020, 206, 154, f'<div><h3>Pide por WhatsApp: {tel}</h3><p>Ají incluido. Domicilios en Suba y Usaquén, con valor aparte.<br>{hora}<br>{D["url"].replace("https://", "")}</p></div>')
     s = lambda x: os.path.join(AQUI, x)
     with tempfile.TemporaryDirectory() as t:
         chrome(["--no-pdf-header-footer", "--print-to-pdf=" + s("menu-local.pdf")], local, t, "a")

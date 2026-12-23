@@ -72,6 +72,16 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"),
        ("/preguntas/", "Preguntas", "preguntas"), ("/3d/", "Viaje 3D", "3d")]
 
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+def cierres():
+    """'Cerramos el 25 de diciembre y el 1 de enero.' con las fechas_cerradas que faltan por llegar."""
+    f = [x for x in sorted(D.get("fechas_cerradas") or []) if x >= HOY]
+    t = ["el " + str(int(x[8:])) + " de " + MESES[int(x[5:7]) - 1] for x in f]
+    return ("Cerramos " + (", ".join(t[:-1]) + " y " if t[1:] else "") + t[-1] + ".") if t else ""
+
+def formas_pago():
+    return [x.strip() for x in (D.get("pagos") or "efectivo o transferencia").replace(" o ", ", ").split(",")]
+
 # ---------------------------------------------------------------- datos de negocio para schema
 def business(extra=None):
     b = {
@@ -94,13 +104,15 @@ def business(extra=None):
             addr["streetAddress"] = D["direccion"]
         b["address"] = addr
         b["areaServed"] = D.get("zona_entrega") or CIUDAD
-        b["paymentAccepted"] = D.get("pagos", "")
+        b["paymentAccepted"] = ", ".join(formas_pago())
     if maps_url():
         b["hasMap"] = maps_url()
         b["geo"] = {"@type": "GeoCoordinates", "latitude": MAPA["lat"], "longitude": MAPA["lng"]}
     b["potentialAction"] = {"@type": "OrderAction", "target": URL + "/#menu"}
     if D.get("horario"):
         b["openingHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "dayOfWeek": h["dias"], "opens": h["abre"], "closes": h["cierra"]} for h in D["horario"]]
+    if D.get("fechas_cerradas"):
+        b["specialOpeningHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "validFrom": f, "validThrough": f, "opens": "00:00", "closes": "00:00"} for f in D["fechas_cerradas"]]
     same = [x for x in (D.get("instagram"), D.get("facebook")) if x]
     if same:
         b["sameAs"] = same
@@ -194,7 +206,7 @@ def chrome_tail(pagina_nombre):
         "lenis": "/js/lenis.min.js", "analitica": {k: v for k, v in D.get("analitica", {}).items() if k != "cloudflare_token"},
         "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": asset(img("t-" + p["id"] + ".webp"))} for p in PRODS},
     }
-    pagos = "".join('<label class="op"><input type="radio" name="pago" value="' + e(x.strip()) + '"><span>' + e(x.strip().capitalize()) + "</span></label>" for x in (D.get("pagos") or "efectivo o transferencia").split(" o "))
+    pagos = "".join('<label class="op"><input type="radio" name="pago" value="' + e(x) + '"><span>' + e(x[0].upper() + x[1:]) + "</span></label>" for x in formas_pago())
     return f'''<div class="drawer" id="drawer" aria-hidden="true">
   <div class="veil" data-close-cart></div>
   <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="cart-h">
@@ -356,9 +368,11 @@ def preguntas():
               + ("El domicilio cuesta " + e(D["costo_domicilio"]) + "." if D.get("costo_domicilio") else "Te confirmamos el valor del domicilio según tu dirección.")
               + ' Más detalles en <a href="/domicilios/">domicilios</a>.']))
     if D.get("horario_texto"):
-        q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"].rstrip(".")) + "."]))
+        q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"] + " " + cierres()).rstrip()]))
     if D.get("direccion"):
         q.append(("¿Dónde queda el local?", ["En la " + e(D["direccion"][0].lower() + D["direccion"][1:]) + ", " + e(CIUDAD) + "." + (' <a href="' + e(maps_url(True)) + '" data-mapa="preguntas" rel="noopener" target="_blank">Cómo llegar</a>.' if maps_url() else "")]))
+        q.append(("¿Puedo comer en el local?", ["Sí. Puedes comer en el local o pedir para llevar."]))
+    q.append(("¿El ají va incluido?", ["Sí, siempre va incluido con tu pedido, sin costo."]))
     q.append(("¿Las empanadas son fritas al momento?", ["Sí. Las armamos con anticipación, pero las freímos cuando llega tu pedido para que te lleguen crocantes y calienticas."]))
     q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, rellena de queso y bocadillo."]))
     q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
@@ -379,7 +393,8 @@ def build_home():
     visita = f'''<section class="sec" aria-labelledby="vis-h">
   <div class="wrap visita">
     <div><h2 id="vis-h">También estamos en el barrio</h2>
-      <p>{e(D["direccion"])}, {e(CIUDAD)}. {e(D["horario_texto"][0].upper() + D["horario_texto"][1:])}</p>
+      <p>{e(D["direccion"])}, {e(CIUDAD)}. {e(D["horario_texto"][0].upper() + D["horario_texto"][1:])} {cierres()}</p>
+      <p>Come en el local o pide para llevar.</p>
       <p class="estado" data-estado hidden></p></div>
     <div class="hero-actions"><a class="btn btn-ghost" href="{e(ruta)}" data-mapa="portada" rel="noopener" target="_blank">{I["pin"]}<span>Cómo llegar</span></a>
       <a class="link" href="{e(D["google_resenas"])}" rel="noopener" target="_blank">¿Ya las probaste? Deja tu reseña</a></div>
@@ -414,7 +429,7 @@ def build_home():
 
 <section class="sec" id="menu" aria-labelledby="menu-h" style="padding-top:clamp(40px,6vw,72px)">
   <div class="wrap">
-    <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores.</p></div>
+    <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores y el ají va incluido.</p></div>
     {menu_grid("h3", lazy=False)}
     {rapidos()}
     <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos del menú. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
@@ -536,7 +551,7 @@ def build_domicilios():
     barrios = D.get("barrios") or []
     info = []
     info.append("<div><b>Zona</b><span>" + (e(zona[0].upper() + zona[1:]) if zona else "Escríbenos tu dirección y te confirmamos si llegamos.") + "</span></div>")
-    info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"][0].upper() + D["horario_texto"][1:]) if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
+    info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"][0].upper() + D["horario_texto"][1:] + " " + cierres()).rstrip() if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
     info.append("<div><b>Domicilio</b><span>" + (e(D["costo_domicilio"]) if D.get("costo_domicilio") else "El valor depende de tu zona; te lo decimos antes de despachar.") + "</span></div>")
     info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
     if maps_url() and D.get("direccion"):
