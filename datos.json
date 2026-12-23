@@ -1,5 +1,5 @@
 {
-  "_LEEME": "Edita este archivo y corre: python3 build.py. Los campos vacíos se ocultan solos en la página. Precios en pesos, sin puntos. precio_pagina es el de los pedidos por la web; precio_local solo sale en el menú impreso (menu/crear-menu.py).",
+  "_LEEME": "Edita este archivo y corre: python3 build.py. Los campos vacíos se ocultan solos en la página. fechas_cerradas: días que no abren, así \"2026-12-25\", para que el aviso de abierto o cerrado no falle. Precios en pesos, sin puntos. precio_pagina es el de los pedidos por la web; precio_local solo sale en el menú impreso (menu/crear-menu.py).",
   "negocio": "Sabrositas De Mi Tierra",
   "url": "https://sabrositas-de-mi-tierra.pages.dev",
   "ciudad": "Bogotá",
@@ -37,6 +37,12 @@
       "cierra": "22:00"
     }
   ],
+  "fechas_cerradas": [],
+  "mapa": {
+    "place_id": "ChIJC3cw0u-FP44RgbGe8Gwll38",
+    "lat": 4.7535373,
+    "lng": -74.049733
+  },
   "instagram": "",
   "facebook": "",
   "google_resenas": "https://search.google.com/local/writereview?placeid=ChIJC3cw0u-FP44RgbGe8Gwll38",
@@ -86,14 +92,14 @@
       "nombre": "Arepa de maíz con queso y bocadillo",
       "corto": "Queso y bocadillo",
       "etiqueta": "Dulce y salada",
-      "resumen": "Arepa de maíz con queso derretido y bocadillo de guayaba. Lo salado y lo dulce en la misma mordida.",
+      "resumen": "Arepa de maíz rellena de queso derretido y bocadillo de guayaba. Lo salado y lo dulce en la misma mordida.",
       "ingredientes": [
         "Maíz",
         "Queso",
         "Bocadillo"
       ],
       "descripcion": [
-        "Arepa de maíz con queso y bocadillo, asada hasta que se tuesta por fuera. El queso se derrite y el bocadillo se ablanda con el calor.",
+        "Redonda, gordita y rellena: dorada por fuera, blanca y suave por dentro. En el centro van el queso, que se derrite, y el bocadillo, que se ablanda con el calor.",
         "Te la entregamos calientica para que el queso todavía se estire. Pídela junto a tus empanadas en el mismo pedido."
       ]
     }

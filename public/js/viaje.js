@@ -268,13 +268,27 @@ function initScene(){
   }
   function arepaTex(){
     var c = cv(256, 256), g = c.getContext('2d'), R = rand(31);
-    g.fillStyle = '#efcf78'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#c48a3e'; g.fillRect(0, 0, 256, 256);
     for (var i = 0; i < 60; i++){
       var x = R() * 256, y = R() * 256, r = 4 + R() * 18, gr = g.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, 'rgba(150,80,20,' + (0.35 + R() * 0.4) + ')'); gr.addColorStop(1, 'rgba(150,80,20,0)');
       g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    for (var k = 0; k < 2500; k++){ g.fillStyle = 'rgba(255,240,180,0.25)'; g.fillRect(R() * 256, R() * 256, 1.5, 1.5); }
+    for (var k = 0; k < 2500; k++){ g.fillStyle = 'rgba(255,225,150,0.18)'; g.fillRect(R() * 256, R() * 256, 1.5, 1.5); }
+    return c;
+  }
+  function arepaCorteTex(){
+    var c = cv(256, 256), g = c.getContext('2d'), R = rand(17), i;
+    g.fillStyle = '#b9762c'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#cdb98f'; g.beginPath(); g.ellipse(128, 128, 119, 108, 0, 0, 7); g.fill();
+    for (i = 0; i < 1500; i++){ var a = R() * 6.28, k = Math.sqrt(R()); g.fillStyle = i % 2 ? 'rgba(150,120,70,0.4)' : 'rgba(235,222,190,0.5)'; g.fillRect(128 + Math.cos(a) * k * 112, 128 + Math.sin(a) * k * 100, 3 + R() * 4, 3 + R() * 5); }
+    g.fillStyle = '#d09a35'; g.beginPath(); g.moveTo(34, 124);
+    [[70, 88], [104, 104], [140, 82], [182, 98], [224, 116], [206, 150], [176, 144], [160, 186], [138, 156], [96, 160], [82, 190], [66, 150], [34, 124]].forEach(function(q){ g.lineTo(q[0], q[1]); });
+    g.closePath(); g.fill(); g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#d09a35'; g.stroke();
+    [[96, 122, 20], [132, 116, 24], [166, 128, 19], [118, 140, 14]].forEach(function(q){
+      g.beginPath(); for (i = 0; i < 6; i++){ var t = i * 1.047 + q[0], r = q[2] * (0.8 + R() * 0.4); g.lineTo(q[0] + Math.cos(t) * r, q[1] + Math.sin(t) * r * 0.85); }
+      g.closePath(); g.fillStyle = '#8c1512'; g.fill(); g.strokeStyle = '#6a0d0d'; g.lineWidth = 3; g.stroke();
+    });
     return c;
   }
   function ajiTex(){
@@ -634,18 +648,13 @@ function initScene(){
   var lsh = blob(5.2, 3.0, 0.35); lsh.position.set(PLATE.x, 0.003, PLATE.z); lsh.rotation.z = 0.18; kitchen.add(lsh);
   var arepa = new THREE.Group(); arepa.position.set(PLATE.x + 1.55, 0.06 + 0.07, PLATE.z + 0.5); arepa.scale.setScalar(1.15); arepa.rotation.set(0.04, 0.4, -0.03); kitchen.add(arepa);
   var aTop = new THREE.MeshStandardMaterial({ map: tex(arepaTex()), roughness: 0.75 });
-  arepa.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.14, 56, 1), [new THREE.MeshStandardMaterial({ color: 0xe7c46a, roughness: 0.8 }), aTop, aTop]));
-  var cheeseMat = new THREE.MeshStandardMaterial({ color: 0xffdf8a, roughness: 0.38, emissive: 0x2e1d00 });
-  var chG = new THREE.SphereGeometry(1, 28, 14), chP = chG.attributes.position;
-  for (var cv2 = 0; cv2 < chP.count; cv2++){ var cx2 = chP.getX(cv2), cz2 = chP.getZ(cv2), k2 = 1 + 0.18 * Math.sin(Math.atan2(cz2, cx2) * 5) ; chP.setX(cv2, cx2 * k2); chP.setZ(cv2, cz2 * k2); }
-  chG.computeVertexNormals();
-  var ch1 = new THREE.Mesh(chG, cheeseMat); ch1.scale.set(0.27, 0.055, 0.23); ch1.position.set(0.04, 0.07, -0.02); ch1.rotation.y = 0.7; arepa.add(ch1);
-  var ch3 = new THREE.Mesh(chG, cheeseMat); ch3.scale.set(0.12, 0.05, 0.1); ch3.position.set(-0.2, 0.068, 0.17); arepa.add(ch3);
-  var ch2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), cheeseMat); ch2.scale.set(0.07, 0.09, 0.055); ch2.position.set(0.36, 0.0, 0.18); arepa.add(ch2);
-  var bocMat = new THREE.MeshStandardMaterial({ color: 0xa3201c, roughness: 0.28, emissive: 0x2a0303 });   // bocadillo
-  [[-0.05, -0.1, 0.3], [0.17, -0.03, -0.4], [0.02, 0.12, 0.9], [-0.22, 0.05, 0.1]].forEach(function(q){
-    var b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.1), bocMat); b.position.set(q[0], 0.145, q[1]); b.rotation.y = q[2]; arepa.add(b);
-  });
+  // la arepa va rellena: una entera y media partida, con la masa blanca, el queso y el bocadillo a la vista
+  var cara = new THREE.MeshStandardMaterial({ map: tex(arepaCorteTex()), roughness: 0.85 });
+  var entera = new THREE.Mesh(new THREE.SphereGeometry(0.5, 40, 28), aTop); entera.scale.set(1, 0.42, 1); entera.position.set(0.3, 0.15, -0.3); arepa.add(entera);
+  var media = new THREE.Group(), mitad = new THREE.Group();
+  mitad.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 36, 24, Math.PI, Math.PI), aTop));
+  mitad.add(new THREE.Mesh(new THREE.CircleGeometry(0.497, 48), cara));
+  mitad.scale.set(1, 0.5, 0.95); media.add(mitad); media.position.set(-0.12, 0.22, 0.42); media.rotation.set(-0.7, 0.2, 0, 'YXZ'); arepa.add(media);
   var aSh = blob(1.6, 1.6, 0.45); aSh.position.set(arepa.position.x, 0.06, arepa.position.z); kitchen.add(aSh);
   var POLLO = makeDough(5.3);
   deform(POLLO, { s: 1, f: 1, a: 1, puff: 1, c: 1, k: 0.92 });

@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import sys
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "fuente")
@@ -75,7 +76,7 @@ NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios")
 def business(extra=None):
     b = {
         "@context": "https://schema.org", "@type": "Restaurant", "@id": URL + "/#negocio",
-        "name": NEG, "url": URL + "/", "image": URL + img("og-sabrositas.jpg"), "logo": URL + img("logo.png"),
+        "name": NEG, "url": URL + "/", "image": [URL + img("og-sabrositas.jpg"), URL + img("foto-arepa-partida.webp")], "logo": URL + img("logo.png"),
         "servesCuisine": ["Colombiana", "Empanadas", "Arepas"], "priceRange": "$",
         "description": "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo, fritas al momento" + EN_CIUDAD + ".",
         "acceptsReservations": False,
@@ -94,6 +95,10 @@ def business(extra=None):
         b["address"] = addr
         b["areaServed"] = D.get("zona_entrega") or CIUDAD
         b["paymentAccepted"] = D.get("pagos", "")
+    if maps_url():
+        b["hasMap"] = maps_url()
+        b["geo"] = {"@type": "GeoCoordinates", "latitude": MAPA["lat"], "longitude": MAPA["lng"]}
+    b["potentialAction"] = {"@type": "OrderAction", "target": URL + "/#menu"}
     if D.get("horario"):
         b["openingHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "dayOfWeek": h["dias"], "opens": h["abre"], "closes": h["cierra"]} for h in D["horario"]]
     same = [x for x in (D.get("instagram"), D.get("facebook")) if x]
@@ -102,6 +107,16 @@ def business(extra=None):
     if extra:
         b.update(extra)
     return b
+
+MAPA = D.get("mapa") or {}
+def maps_url(ruta=False):
+    """Enlace a la ficha del negocio en Google Maps, o a la ruta para llegar."""
+    if not MAPA.get("place_id"):
+        return ""
+    q = quote(NEG + ", " + CIUDAD)
+    if ruta:
+        return "https://www.google.com/maps/dir/?api=1&destination=" + q + "&destination_place_id=" + MAPA["place_id"]
+    return "https://www.google.com/maps/search/?api=1&query=" + q + "&query_place_id=" + MAPA["place_id"]
 
 def crumbs_ld(items):
     return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
@@ -150,6 +165,8 @@ def foot_html():
     datos = []
     if D.get("direccion") or CIUDAD:
         datos.append("<p>" + e(", ".join(x for x in (D.get("direccion", ""), CIUDAD) if x)) + "</p>")
+    if maps_url():
+        datos.append('<p><a class="link-pie" href="' + e(maps_url(True)) + '" data-mapa="pie" rel="noopener" target="_blank">Cómo llegar</a></p>')
     if D.get("horario_texto"):
         datos.append("<p>" + e(D["horario_texto"][0].upper() + D["horario_texto"][1:]) + "</p>")
     menu = "".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)
@@ -173,18 +190,30 @@ def foot_html():
 
 def chrome_tail(pagina_nombre):
     cfg = {
-        "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/",
+        "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/", "horario": D.get("horario") or [], "cerradas": D.get("fechas_cerradas") or [],
         "lenis": "/js/lenis.min.js", "analitica": {k: v for k, v in D.get("analitica", {}).items() if k != "cloudflare_token"},
         "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": asset(img("t-" + p["id"] + ".webp"))} for p in PRODS},
     }
+    pagos = "".join('<label class="op"><input type="radio" name="pago" value="' + e(x.strip()) + '"><span>' + e(x.strip().capitalize()) + "</span></label>" for x in (D.get("pagos") or "efectivo o transferencia").split(" o "))
     return f'''<div class="drawer" id="drawer" aria-hidden="true">
   <div class="veil" data-close-cart></div>
   <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="cart-h">
     <div class="head"><h2 id="cart-h">Tu pedido</h2><button class="x" type="button" data-close-cart aria-label="Cerrar">✕</button></div>
-    <div class="list" id="cart-list"></div>
+    <div class="list">
+      <div class="its" id="cart-list"></div>
+      <form class="datos" id="cart-datos" data-clarity-mask="true" hidden>
+        <h3>Para la entrega</h3>
+        <label>Tu nombre<input name="nombre" autocomplete="name" maxlength="60"></label>
+        <label>Dirección y barrio<input name="direccion" autocomplete="street-address" maxlength="140" placeholder="Calle, número, apto y barrio"></label>
+        <fieldset><legend>¿Cómo pagas?</legend>{pagos}</fieldset>
+        <label>Nota (opcional)<input name="nota" maxlength="160" placeholder="Hora, portería, algo especial"></label>
+        <label class="chk"><input type="checkbox" name="recordar"><span>Recordar mis datos en este dispositivo</span></label>
+      </form>
+    </div>
     <div class="foot2">
+      <p class="estado" data-estado hidden></p>
       <div class="tot"><b>Total</b><span class="n" id="cart-total">$0</span></div>
-      <p class="note">El domicilio se confirma por WhatsApp según tu zona.</p>
+      <p class="note">Sin domicilio: te confirmamos ese valor por WhatsApp según tu zona.</p>
       <a class="btn btn-wa" id="checkout" href="https://wa.me/{WA}">{I["wa"]}<span>Enviar pedido por WhatsApp</span></a>
     </div>
   </aside>
@@ -192,6 +221,7 @@ def chrome_tail(pagina_nombre):
 <div class="mbar" id="mbar">
   <button class="btn mcart" type="button" data-open-cart aria-label="Ver mi pedido">{I["cart"]}<span class="cart-n">0</span></button>
   {wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "barra_movil")}
+  <button class="btn btn-wa mver" type="button" data-open-cart hidden><span>Ver mi pedido</span><b id="mbar-total"></b></button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cookies" id="cookies" hidden><p>Usamos cookies de analítica para saber qué páginas sirven y mejorar el sitio. ¿Nos dejas?</p><div class="row"><button class="btn btn-aji" id="ck-si" type="button">Sí, está bien</button><button class="btn btn-ghost" id="ck-no" type="button">No, gracias</button></div></div>
@@ -260,12 +290,11 @@ for _p in PRODS:
     FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
 
 def pieza(p, eager=False, alt=""):
-    """Tres capas transparentes: la empanada se parte (o la arepa recibe el queso y el bocadillo)."""
-    tipo = "arepa" if p["id"].startswith("arepa") else "emp"
+    """Tres capas transparentes: la empanada o la arepa se parte y deja ver el relleno."""
     lz = "" if eager else ' loading="lazy" decoding="async"'
     capas = "".join('<img class="capa k' + str(i) + '" src="' + asset(img("l" + str(i) + "-" + p["id"] + ".webp")) + '" alt="" width="800" height="600"' + lz + ">" for i in range(3))
     rol = ' role="img" aria-label="' + e(alt) + '"' if alt else ""
-    return '<span class="pieza ' + tipo + '" data-pieza' + rol + ">" + capas + "</span>"
+    return '<span class="pieza" data-pieza' + rol + ">" + capas + "</span>"
 
 def prod_card(p, h="h3", lazy=True):
     tag = '<span class="prod-tag">' + e(p["etiqueta"]) + "</span>" if p.get("etiqueta") else ""
@@ -281,6 +310,24 @@ def prod_card(p, h="h3", lazy=True):
     <a class="prod-more" href="/{p["id"]}/">Ver detalle de {e(p["corto"].lower())}</a>
   </div>
 </article>'''
+
+def foto_arepa(eager=False):
+    """Fotos reales: la arepa entera y, al tocar, partida."""
+    lz = "" if eager else ' loading="lazy" decoding="async"'
+    return ('<button class="parte" type="button" data-abre aria-pressed="false" aria-label="Ver la arepa entera o partida">'
+            '<img class="ent" src="' + asset(img("foto-arepa-entera.webp")) + '" alt="Tres arepas de maíz doradas en un plato oscuro" width="1200" height="900"' + lz + ">"
+            '<img class="par" src="' + asset(img("foto-arepa-partida.webp")) + '" alt="Arepa partida en dos, con queso derretido y bocadillo en el centro" width="1200" height="900"' + lz + ">"
+            '<span class="tab"><i>Entera</i><i>Partida</i></span></button>')
+
+def rapidos():
+    """Pedidos surtidos con un toque. Precio normal: suma de lo que lleva."""
+    out = ""
+    for n in (1, 2, 4):
+        lleva = {p["id"]: n for p in PRODS}
+        tot = sum(p["precio"] * n for p in PRODS)
+        out += ('<button class="rap" type="button" data-pack="' + e(json.dumps(lleva)) + '"><b>' + str(n * len(PRODS)) + " surtidas</b><span>" + ("Una" if n == 1 else str(n)) + " de cada sabor</span><em>" + money(tot) + "</em></button>")
+    return ('<div class="rapidos"><h3>¿No sabes cuál? Lleva surtido</h3><div class="raps">' + out + '</div>'
+            '<button class="link" id="repetir" type="button" hidden>Repetir mi último pedido</button></div>')
 
 def menu_grid(h="h3", lazy=True):
     return '<div class="menu-grid">' + "".join(prod_card(p, h, lazy) for p in PRODS) + "</div>"
@@ -306,8 +353,10 @@ def preguntas():
               + ' Más detalles en <a href="/domicilios/">domicilios</a>.']))
     if D.get("horario_texto"):
         q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"].rstrip(".")) + "."]))
+    if D.get("direccion"):
+        q.append(("¿Dónde queda el local?", ["En la " + e(D["direccion"][0].lower() + D["direccion"][1:]) + ", " + e(CIUDAD) + "." + (' <a href="' + e(maps_url(True)) + '" data-mapa="preguntas" rel="noopener" target="_blank">Cómo llegar</a>.' if maps_url() else "")]))
     q.append(("¿Las empanadas son fritas al momento?", ["Sí. Las armamos con anticipación, pero las freímos cuando llega tu pedido para que te lleguen crocantes y calienticas."]))
-    q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, con queso y bocadillo."]))
+    q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, rellena de queso y bocadillo."]))
     q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
     q.append(("¿Cuánto se demora el pedido?", ["Depende de la cantidad y de tu zona. Al recibir tu mensaje te decimos el tiempo estimado de entrega."]))
     q.append(("¿Hacen pedidos grandes para eventos?", ['Sí, para reuniones, cumpleaños, oficinas y eventos. Escríbenos con tiempo desde <a href="/pedidos-grandes/">pedidos grandes</a> para confirmar disponibilidad.']))
@@ -322,6 +371,16 @@ def faq_ld(items):
 
 # ================================================================ páginas
 def build_home():
+    ruta = maps_url(True)
+    visita = f'''<section class="sec" aria-labelledby="vis-h">
+  <div class="wrap visita">
+    <div><h2 id="vis-h">También estamos en el barrio</h2>
+      <p>{e(D["direccion"])}, {e(CIUDAD)}. {e(D["horario_texto"][0].upper() + D["horario_texto"][1:])}</p>
+      <p class="estado" data-estado hidden></p></div>
+    <div class="hero-actions"><a class="btn btn-ghost" href="{e(ruta)}" data-mapa="portada" rel="noopener" target="_blank">{I["pin"]}<span>Cómo llegar</span></a>
+      <a class="link" href="{e(D["google_resenas"])}" rel="noopener" target="_blank">¿Ya las probaste? Deja tu reseña</a></div>
+  </div>
+</section>''' if ruta and D.get("direccion") and D.get("google_resenas") else ""
     facts = [(I["fire"], "Fritas al momento"), (I["hand"], "Hechas a mano")]
     if D.get("zona_entrega") or CIUDAD:
         facts.append((I["pin"], "Domicilios" + ((" en " + D["zona_entrega"]) if D.get("zona_entrega") else EN_CIUDAD)))
@@ -334,16 +393,16 @@ def build_home():
         cards = "".join('<figure class="rev"><div class="stars" aria-label="' + str(r.get("estrellas", 5)) + ' de 5">' + "★" * int(r.get("estrellas", 5)) + "</div><blockquote><p>" + e(r["texto"]) + "</p></blockquote><figcaption><b>" + e(r["nombre"]) + "</b></figcaption></figure>" for r in D["resenas"])
         extra = ('<p style="margin-top:20px"><a class="link" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Ver todas las reseñas en Google</a></p>') if D.get("google_resenas") else ""
         revs = '<section class="sec"><div class="wrap"><div class="sec-head"><h2>Lo que dicen quienes ya las probaron</h2></div><div class="revs">' + cards + "</div>" + extra + "</div></section>"
-    elif D.get("google_resenas"):
+    elif D.get("google_resenas") and not visita:
         revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
     body = f'''<section class="hero con-foto" aria-labelledby="h1">
-  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-trio-ancha.webp"))}" width="2048" height="1152"><img src="{asset(img("foto-trio.webp"))}" alt="Tres empanadas de maíz de Sabrositas servidas en un plato oscuro" width="900" height="900" fetchpriority="high"></picture>
+  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-mixto-ancha.webp"))}" width="2048" height="1152"><img src="{asset(img("foto-mixto.webp"))}" alt="Empanadas de maíz y arepas de Sabrositas en un plato oscuro, con una arepa partida que muestra el queso y el bocadillo" width="900" height="900" fetchpriority="high"></picture>
   <div class="wrap hero-grid">
     <div>
       <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
       <p class="lede">Papa con carne, papa con pollo y arepa de maíz con queso y bocadillo. Receta de familia, masa de maíz y entrega en tu zona.</p>
       <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="#menu">Ver el menú</a></div>
-      <ul class="hero-facts">{facts_html}</ul>
+      <ul class="hero-facts"><li class="estado" data-estado hidden></li>{facts_html}</ul>
     </div>
     <a class="precio-sello" href="#menu"><small>Todo a</small>{money(D["precio_pagina"])}</a>
   </div>
@@ -353,7 +412,17 @@ def build_home():
   <div class="wrap">
     <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores.</p></div>
     {menu_grid("h3", lazy=False)}
+    {rapidos()}
     <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos del menú. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
+  </div>
+</section>
+
+<section class="sec oscuro" aria-labelledby="dentro-h">
+  <div class="wrap dentro">
+    {foto_arepa()}
+    <div><h2 id="dentro-h">Pártela y mira</h2>
+      <p>Así es nuestra arepa: dorada por fuera, blanca y suave por dentro, con el queso derretido y el bocadillo en el centro. Toca la foto para verla entera o partida.</p>
+      <div class="hero-actions"><button class="btn btn-aji" type="button" data-add="arepa-maiz-queso">{I["plus"]}<span>Agregar arepa</span></button><span class="price">{money(PID["arepa-maiz-queso"]["precio"])}<small>c/u</small></span></div></div>
   </div>
 </section>
 
@@ -372,7 +441,7 @@ def build_home():
     <div class="sec-head"><h2 id="como-h">Así pides</h2><p>Sin apps ni comisiones: directo con nosotros.</p></div>
     <ol class="steps">
       <li><h3>Arma tu pedido</h3><p>Agrega empanadas y arepas desde el menú. El pedido se guarda mientras navegas.</p></li>
-      <li><h3>Envíalo por WhatsApp</h3><p>Con un toque se abre WhatsApp con tu pedido escrito. Solo agregas nombre y dirección.</p></li>
+      <li><h3>Envíalo por WhatsApp</h3><p>Pon tu nombre, tu dirección y cómo pagas. Se abre WhatsApp con todo escrito y solo tocas enviar.</p></li>
       <li><h3>Recíbelo calientico</h3><p>Lo freímos al momento y te confirmamos el tiempo de entrega y el total.</p></li>
     </ol>
   </div>
@@ -385,7 +454,7 @@ def build_home():
   </div>
 </section>
 
-{revs}
+{revs}{visita}
 
 <section class="sec" aria-labelledby="faq-h">
   <div class="wrap">
@@ -400,7 +469,7 @@ def build_home():
     title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
     desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
     page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
-         head_extra='<link rel="preload" as="image" media="(min-width:1101px)" href="' + asset(img("foto-trio-ancha.webp")) + '"><link rel="preload" as="image" media="(max-width:1100px)" href="' + asset(img("foto-trio.webp")) + '">')
+         head_extra='<link rel="preload" as="image" media="(min-width:1101px)" href="' + asset(img("foto-mixto-ancha.webp")) + '"><link rel="preload" as="image" media="(max-width:1100px)" href="' + asset(img("foto-mixto.webp")) + '">')
 
 def build_products():
     for p in PRODS:
@@ -409,11 +478,14 @@ def build_products():
         desc_html = "".join("<p>" + e(x) + "</p>" for x in p.get("descripcion", []))
         pair = PID.get("arepa-maiz-queso") if p["id"] != "arepa-maiz-queso" else others[0]
         pair = pair or others[0]
+        vista = f'''<div class="pd-img f-{p["id"]}"><button type="button" data-abre aria-pressed="false" aria-label="Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, True)}</button><span class="ilus">Ilustración</span></div>'''
+        if p["id"] == "arepa-maiz-queso":
+            vista = '<div class="pd-img real">' + foto_arepa(True) + "</div>"
         body = f'''<section class="page-hero">
   <div class="wrap">
     {crumbs_html([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])}
     <div class="pd">
-      <div class="pd-img f-{p["id"]}"><button type="button" data-abre aria-pressed="false" aria-label="Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, True)}</button><span class="ilus">Ilustración</span></div>
+      {vista}
       <div>
         <h1>{e(p["nombre"])}{e(EN_CIUDAD)}</h1>
         <p class="lede">{e(p["resumen"])}</p>
@@ -447,7 +519,7 @@ def build_products():
 </section>
 {cta_final("Pídela calientica", "Agrega al pedido y envíalo por WhatsApp, o pide ya con un toque.", "Quiero pedir " + p["nombre"].lower() + ".", "cta_final_" + p["id"])}'''
         prod_ld = {"@context": "https://schema.org", "@type": "Product", "name": p["nombre"], "description": " ".join(p.get("descripcion", [])) or p["resumen"],
-                   "image": [URL + img("p-" + p["id"] + ".webp")], "brand": {"@type": "Brand", "name": NEG}, "category": "Comida colombiana",
+                   "image": [URL + img("foto-arepa-partida.webp" if p["id"] == "arepa-maiz-queso" else "p-" + p["id"] + ".webp")], "brand": {"@type": "Brand", "name": NEG}, "category": "Comida colombiana",
                    "offers": {"@type": "Offer", "url": URL + "/" + p["id"] + "/", "price": p["precio"], "priceCurrency": "COP",
                               "availability": "https://schema.org/InStock", "seller": {"@id": URL + "/#negocio"}}}
         title = p["nombre"] + EN_CIUDAD + " | " + NEG
@@ -463,6 +535,8 @@ def build_domicilios():
     info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"][0].upper() + D["horario_texto"][1:]) if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
     info.append("<div><b>Domicilio</b><span>" + (e(D["costo_domicilio"]) if D.get("costo_domicilio") else "El valor depende de tu zona; te lo decimos antes de despachar.") + "</span></div>")
     info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
+    if maps_url() and D.get("direccion"):
+        info.append('<div><b>El local</b><span>' + e(D["direccion"]) + '. <a href="' + e(maps_url(True)) + '" data-mapa="domicilios" rel="noopener" target="_blank">Cómo llegar</a></span></div>')
     bl = ("<h2>Barrios donde entregamos</h2><ul>" + "".join("<li>" + e(b) + "</li>" for b in barrios) + "</ul><p>¿Tu barrio no está en la lista? Escríbenos igual: muchas veces sí llegamos.</p>") if barrios else ""
     body = f'''<section class="page-hero">
   <div class="wrap">
@@ -630,6 +704,7 @@ def build_privacidad():
     <h2>Qué datos recibimos</h2>
     <p>Cuando haces un pedido por WhatsApp nos compartes tu nombre, tu número, tu dirección y lo que quieres pedir. Esta página no guarda esos datos: el pedido se arma en tu navegador y se envía directamente a WhatsApp.</p>
     <p>Tu pedido en curso se guarda solo en tu propio navegador (almacenamiento local) para que no se pierda mientras navegas. Puedes borrarlo vaciando el pedido.</p>
+    <p>Al enviar un pedido, tu navegador recuerda qué productos pediste para que puedas repetirlo. Tu nombre, tu dirección y tu forma de pago solo quedan guardados en tu dispositivo si marcas «Recordar mis datos en este dispositivo». Si quitas la marca, se borran.</p>
     <h2>Para qué los usamos</h2>
     <ul><li>Preparar y entregar tu pedido.</li><li>Confirmarte el total, el tiempo de entrega y resolver novedades.</li><li>Responder tus preguntas.</li></ul>
     <p>No vendemos ni compartimos tus datos con terceros para publicidad.</p>
