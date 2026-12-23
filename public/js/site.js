@@ -259,6 +259,38 @@ if (fg) fg.addEventListener('submit', function(e){
   window.open(waUrl(txt), '_blank', 'noopener');
 });
 
+/* ---------- cuántas empanadas por persona ---------- */
+var calc = $('#calc');
+if (calc){
+  var ids = calc.getAttribute('data-ids').split(','), pr = +calc.getAttribute('data-precio');
+  var cuenta = function(){
+    var g = Math.max(1, Math.min(70, parseInt(calc.elements.personas.value, 10) || 1)), n = g * calc.elements.por.value;
+    return Math.ceil(n / ids.length);
+  };
+  var pintaCalc = function(){
+    var c = cuenta(), n = c * ids.length;
+    $('#calc-n').textContent = n + ' unidades';
+    $('#calc-d').textContent = c + ' de cada sabor, ' + money(n * pr) + ' sin domicilio';
+  };
+  calc.addEventListener('input', pintaCalc);
+  calc.addEventListener('submit', function(e){
+    e.preventDefault();
+    var c = cuenta(); ids.forEach(function(k){ cart[k] = Math.min(99, c); });
+    save(); paint(); track('calculadora', { unidades: c * ids.length }); openCart();
+  });
+  pintaCalc();
+}
+
+/* ---------- compartir ---------- */
+$$('[data-compartir]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var t = 'Mira las empanadas y arepas de ' + C.negocio + ', en Villa del Prado', u = location.origin + '/';
+    track('compartir');
+    if (navigator.share) navigator.share({ title: C.negocio, text: t, url: u }).catch(function(){});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(t + ' ' + u), '_blank', 'noopener');
+  });
+});
+
 /* ---------- navegación ---------- */
 var nav = $('#nav'), burger = $('#burger'), links = $('#nav-links'), mbar = $('#mbar');
 var viajeEl = $('#viaje');

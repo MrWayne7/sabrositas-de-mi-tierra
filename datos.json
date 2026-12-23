@@ -104,7 +104,15 @@
       ]
     }
   ],
-  "resenas": [],
+  "resenas": [
+    {
+      "nombre": "Gianni G.",
+      "estrellas": 0,
+      "texto": "Todos sus productos son deliciosos, aunque las arepas son las que más me gustan."
+    }
+  ],
+  "google_verificacion": "MyfnZ0-yp7zf-ooYd9Fp4DaM1VygxkVeQCJUxNdLKeA",
+  "indexnow": "5f0c7be2a94d4d1c8e3b61f7a20d9c48",
   "firma": {
     "texto": "Sitio por BASHI",
     "url": "https://studiobashi.com"

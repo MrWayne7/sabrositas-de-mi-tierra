@@ -1,0 +1,23 @@
+# Sabrositas De Mi Tierra
+
+> Negocio familiar de empanadas y arepas en Villa del Prado, Suba, Bogotá, Colombia.
+
+- Dirección: Carrera 49B # 171-19, Villa del Prado, Bogotá
+- Horario: de lunes a sábado, de 3:00 p.m. a 10:00 p.m. Cerramos el 25 de diciembre y el 1 de enero.
+- WhatsApp: +573245026518
+- Domicilios: el norte de Bogotá (Suba y Usaquén)
+- Pagos: efectivo, Nequi, transferencia o llave
+- Se puede comer en el local o pedir para llevar. El ají va incluido.
+
+## Menú (precio por la página, sin domicilio)
+
+- [Empanada de papa con carne](https://sabrositas-de-mi-tierra.pages.dev/empanada-papa-carne/): $3.000 COP. Papa amarilla y carne bien guisada, envuelta en masa de maíz crocante. La de toda la vida.
+- [Empanada de papa con pollo](https://sabrositas-de-mi-tierra.pages.dev/empanada-papa-pollo/): $3.000 COP. Pollo desmechado con papa y guiso casero. Suavecita y con sabor.
+- [Arepa de maíz con queso y bocadillo](https://sabrositas-de-mi-tierra.pages.dev/arepa-maiz-queso/): $3.000 COP. Arepa de maíz rellena de queso derretido y bocadillo de guayaba. Lo salado y lo dulce en la misma mordida.
+
+## Páginas
+
+- [El local](https://sabrositas-de-mi-tierra.pages.dev/empanadas-villa-del-prado/)
+- [Domicilios](https://sabrositas-de-mi-tierra.pages.dev/domicilios/)
+- [Pedidos grandes y calculadora](https://sabrositas-de-mi-tierra.pages.dev/pedidos-grandes/)
+- [Preguntas](https://sabrositas-de-mi-tierra.pages.dev/preguntas/)

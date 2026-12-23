@@ -67,7 +67,7 @@ I = {
 }
 LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z" fill="#E0932C"/>'
         '<path d="M22 6a28 28 0 0 1 0 52" fill="none" stroke="#A85B12" stroke-width="2.5"/><circle cx="31" cy="23" r="2.4" fill="#A85B12"/><circle cx="33" cy="36" r="2" fill="#A85B12"/><circle cx="28" cy="45" r="1.7" fill="#A85B12"/></svg>')
-FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z' fill='%23E0932C'/%3E%3C/svg%3E")
+FAVICON_SVG = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z' fill='%23E0932C'/%3E%3C/svg%3E")
 
 NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"),
        ("/preguntas/", "Preguntas", "preguntas"), ("/3d/", "Viaje 3D", "3d")]
@@ -86,7 +86,7 @@ def formas_pago():
 def business(extra=None):
     b = {
         "@context": "https://schema.org", "@type": "Restaurant", "@id": URL + "/#negocio",
-        "name": NEG, "url": URL + "/", "image": [URL + img("og-sabrositas.jpg"), URL + img("foto-arepa-partida.webp")], "logo": URL + img("logo.png"),
+        "name": NEG, "alternateName": CORTA, "url": URL + "/", "image": [URL + img("og-sabrositas.jpg"), URL + img("foto-arepa-partida.webp")], "logo": URL + img("logo.png"),
         "servesCuisine": ["Colombiana", "Empanadas", "Arepas"], "priceRange": "$",
         "description": "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo, fritas al momento" + EN_CIUDAD + ".",
         "acceptsReservations": False,
@@ -103,7 +103,8 @@ def business(extra=None):
         if D.get("direccion"):
             addr["streetAddress"] = D["direccion"]
         b["address"] = addr
-        b["areaServed"] = D.get("zona_entrega") or CIUDAD
+        b["areaServed"] = [{"@type": "Place", "name": x + ", " + CIUDAD} for x in D.get("barrios") or []] or CIUDAD
+        b["currenciesAccepted"] = "COP"
         b["paymentAccepted"] = ", ".join(formas_pago())
     if maps_url():
         b["hasMap"] = maps_url()
@@ -193,7 +194,7 @@ def foot_html():
         {"".join(datos)}
       </div>
       <div><h2>Menú</h2><ul>{menu}<li><a href="/#menu">Ver todo el menú</a></li></ul></div>
-      <div><h2>Pedidos</h2><ul><li><a href="/domicilios/">Domicilios</a></li><li><a href="/pedidos-grandes/">Pedidos grandes y eventos</a></li><li><a href="/preguntas/">Preguntas frecuentes</a></li><li><a href="/3d/">Viaje 3D: del maíz a tu mano</a></li></ul></div>
+      <div><h2>Pedidos</h2><ul><li><a href="/domicilios/">Domicilios</a></li><li><a href="/pedidos-grandes/">Pedidos grandes y eventos</a></li><li><a href="/empanadas-villa-del-prado/">El local en Villa del Prado</a></li><li><a href="/preguntas/">Preguntas frecuentes</a></li><li><a href="/3d/">Viaje 3D: del maíz a tu mano</a></li></ul></div>
       <div><h2>Contacto</h2><ul>{"".join(contacto)}</ul></div>
     </div>
     <div class="foot-bottom"><span>© <span data-year>{datetime.date.today().year}</span> {e(NEG)}{sello}</span><a href="/privacidad/">Privacidad y datos personales</a></div>
@@ -263,9 +264,12 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
 <meta property="og:image" content="{URL}{img(og)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(title)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{FAVICON}">
-<link rel="apple-touch-icon" href="{img("logo.png")}">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+{GSC}<link rel="apple-touch-icon" href="{img("logo.png")}">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/baloo-2.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/nunito-sans.woff2" crossorigin>
 <link rel="stylesheet" href="{asset("/css/site.css")}">
@@ -288,7 +292,7 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
     out = os.path.join(OUT, path.strip("/"), "index.html") if path.endswith("/") else os.path.join(OUT, path.lstrip("/"))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(doc)
-    PAGES.append((path, noindex))
+    PAGES.append((path, noindex, title + desc + body, img(og)))
 
 _tok = (D.get("analitica") or {}).get("cloudflare_token")
 # Medición sin cookies de Cloudflare. Pages ya la inyecta sola: el token va vacío para no contar cada visita dos veces.
@@ -296,7 +300,12 @@ _tok = (D.get("analitica") or {}).get("cloudflare_token")
 BEACON = ("<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='" + json.dumps({"token": _tok}) + "'></script><!-- End Cloudflare Web Analytics -->") if _tok else ""
 
 PAGES = []
-FRASE = {"portada": "principal", "viaje 3D": "del viaje 3D", "404": "de error"}
+GSC = ('<meta name="google-site-verification" content="' + e(D["google_verificacion"]) + '">\n') if D.get("google_verificacion") else ""
+CORTA = NEG.split(" ")[0]
+def titulo(t):
+    """Nombre completo si cabe: hay otra marca grande que se llama Sabrositas."""
+    return t + " | " + (NEG if len(t) + len(NEG) + 3 <= 68 else CORTA)
+FRASE = {"portada": "principal", "el local": "del local", "viaje 3D": "del viaje 3D", "404": "de error"}
 for _p in PRODS:
     FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
 
@@ -371,13 +380,15 @@ def preguntas():
         q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"] + " " + cierres()).rstrip()]))
     if D.get("direccion"):
         q.append(("¿Dónde queda el local?", ["En la " + e(D["direccion"][0].lower() + D["direccion"][1:]) + ", " + e(CIUDAD) + "." + (' <a href="' + e(maps_url(True)) + '" data-mapa="preguntas" rel="noopener" target="_blank">Cómo llegar</a>.' if maps_url() else "")]))
-        q.append(("¿Puedo comer en el local?", ["Sí. Puedes comer en el local o pedir para llevar."]))
+        q.append(("¿Puedo comer en el local?", ['Sí. Puedes comer en el <a href="/empanadas-villa-del-prado/">local</a> o pedir para llevar.']))
     q.append(("¿El ají va incluido?", ["Sí, siempre va incluido con tu pedido, sin costo."]))
     q.append(("¿Las empanadas son fritas al momento?", ["Sí. Las armamos con anticipación, pero las freímos cuando llega tu pedido para que te lleguen crocantes y calienticas."]))
     q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, rellena de queso y bocadillo."]))
     q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
     q.append(("¿Cuánto se demora el pedido?", ["Depende de la cantidad y de tu zona. Al recibir tu mensaje te decimos el tiempo estimado de entrega."]))
     q.append(("¿Hacen pedidos grandes para eventos?", ['Sí, para reuniones, cumpleaños, oficinas y eventos. Escríbenos con tiempo desde <a href="/pedidos-grandes/">pedidos grandes</a> para confirmar disponibilidad.']))
+    q.append(("¿Cuántas empanadas calculo por persona?", ["Para picar, " + str(PICAR) + " por persona. Si son la comida, " + str(COMIDA) + '. Haz la cuenta en <a href="/pedidos-grandes/#calculadora">la calculadora</a>.']))
+    q.append(("¿Cuánto cuesta una empanada?", ["Por la página todo cuesta " + money(D["precio_pagina"]) + " la unidad, empanadas y arepas, sin contar el domicilio."]))
     q.append(("¿Puedo combinar sabores en un mismo pedido?", ["Claro. Agrega lo que quieras al pedido desde el menú: empanadas de carne, de pollo y arepas, en las cantidades que necesites."]))
     return q
 
@@ -394,10 +405,11 @@ def build_home():
   <div class="wrap visita">
     <div><h2 id="vis-h">También estamos en el barrio</h2>
       <p>{e(D["direccion"])}, {e(CIUDAD)}. {e(D["horario_texto"][0].upper() + D["horario_texto"][1:])} {cierres()}</p>
-      <p>Come en el local o pide para llevar.</p>
+      <p>Come en el local o pide para llevar. <a class="link" href="/empanadas-villa-del-prado/">Conoce el local</a></p>
       <p class="estado" data-estado hidden></p></div>
     <div class="hero-actions"><a class="btn btn-ghost" href="{e(ruta)}" data-mapa="portada" rel="noopener" target="_blank">{I["pin"]}<span>Cómo llegar</span></a>
-      <a class="link" href="{e(D["google_resenas"])}" rel="noopener" target="_blank">¿Ya las probaste? Deja tu reseña</a></div>
+      <a class="link" href="{e(D["google_resenas"])}" rel="noopener" target="_blank">¿Ya las probaste? Deja tu reseña</a>
+      <button class="link" type="button" data-compartir>Compartir con un amigo</button></div>
   </div>
 </section>''' if ruta and D.get("direccion") and D.get("google_resenas") else ""
     facts = [(I["fire"], "Fritas al momento"), (I["hand"], "Hechas a mano")]
@@ -409,9 +421,13 @@ def build_home():
     linea3 = ("en " + CIUDAD) if CIUDAD else "fritas al momento"
     revs = ""
     if D.get("resenas"):
-        cards = "".join('<figure class="rev"><div class="stars" aria-label="' + str(r.get("estrellas", 5)) + ' de 5">' + "★" * int(r.get("estrellas", 5)) + "</div><blockquote><p>" + e(r["texto"]) + "</p></blockquote><figcaption><b>" + e(r["nombre"]) + "</b></figcaption></figure>" for r in D["resenas"])
-        extra = ('<p style="margin-top:20px"><a class="link" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Ver todas las reseñas en Google</a></p>') if D.get("google_resenas") else ""
-        revs = '<section class="sec"><div class="wrap"><div class="sec-head"><h2>Lo que dicen quienes ya las probaron</h2></div><div class="revs">' + cards + "</div>" + extra + "</div></section>"
+        cards = "".join('<figure class="rev">' + ('<div class="stars" role="img" aria-label="' + str(r["estrellas"]) + ' de 5">' + "★" * int(r["estrellas"]) + "</div>" if r.get("estrellas") else "") + "<blockquote><p>" + e(r["texto"]) + "</p></blockquote><figcaption><b>" + e(r["nombre"]) + "</b></figcaption></figure>" for r in D["resenas"])
+        extra = ('<p style="margin-top:20px"><a class="link" href="' + e(maps_url() or D["google_resenas"]) + '" rel="noopener" target="_blank">Ver todas las reseñas en Google</a></p>') if D.get("google_resenas") else ""
+        revs = '<section class="sec"><div class="wrap"><div class="sec-head"><h2>Lo que dicen en Google</h2></div><div class="revs">' + cards + "</div>" + extra + "</div></section>"
+        if len(D["resenas"]) == 1:      # una sola: cita grande, no una fila de tarjetas con una tarjeta
+            r = D["resenas"][0]
+            revs = ('<section class="sec una" aria-label="Reseña en Google"><div class="wrap"><blockquote><p>«' + e(r["texto"].rstrip(".")) + '»</p></blockquote><p class="de">' + e(r["nombre"])
+                    + ' en <a class="link" href="' + e(maps_url()) + '" rel="noopener" target="_blank">Google</a></p></div></section>')
     elif D.get("google_resenas") and not visita:
         revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
     body = f'''<section class="hero con-foto" aria-labelledby="h1">
@@ -484,9 +500,9 @@ def build_home():
 </section>
 
 {cta_final("¿Antojado? Pídelas recién fritas", "Escríbenos y te confirmamos tu pedido y la hora de entrega.", "Quiero hacer un pedido.", "cta_final_portada")}'''
-    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": NEG, "url": URL + "/", "inLanguage": "es-CO", "publisher": {"@id": URL + "/#negocio"}}
-    title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
-    desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": NEG, "alternateName": CORTA, "url": URL + "/", "inLanguage": "es-CO", "publisher": {"@id": URL + "/#negocio"}}
+    title = titulo("Empanadas y arepas en el norte de " + CIUDAD)
+    desc = "Empanadas de papa con carne o pollo y arepas con queso y bocadillo a " + money(D["precio_pagina"]) + ", fritas al momento. Domicilio en Suba y Usaquén o en el local de Villa del Prado."
     page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
          head_extra='<link rel="preload" as="image" fetchpriority="high" media="(min-width:1101px)" imagesrcset="' + asset(img("foto-mixto-ancha-1440.webp")) + " 1440w, " + asset(img("foto-mixto-ancha.webp")) + ' 2048w" imagesizes="100vw"><link rel="preload" as="image" fetchpriority="high" media="(max-width:1100px)" href="' + asset(img("foto-mixto.webp")) + '">')
 
@@ -541,8 +557,8 @@ def build_products():
                    "image": [URL + img("foto-arepa-partida.webp" if p["id"] == "arepa-maiz-queso" else "p-" + p["id"] + ".webp")], "brand": {"@type": "Brand", "name": NEG}, "category": "Comida colombiana",
                    "offers": {"@type": "Offer", "url": URL + "/" + p["id"] + "/", "price": p["precio"], "priceCurrency": "COP",
                               "availability": "https://schema.org/InStock", "seller": {"@id": URL + "/#negocio"}}}
-        title = p["nombre"] + EN_CIUDAD + " | " + NEG
-        desc = p["resumen"] + " " + money(p["precio"]) + " c/u. Recién hecha" + EN_CIUDAD + ". Pídela por WhatsApp con domicilio."
+        title = titulo(p["nombre"] + EN_CIUDAD)
+        desc = p["resumen"] + " Ají incluido. Pídela a domicilio en Suba y Usaquén o recógela en Villa del Prado."
         page("/" + p["id"] + "/", title, desc, body, schema=[prod_ld, crumbs_ld([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])],
              og="og-" + p["id"] + ".jpg", pagina=p["corto"].lower())
 
@@ -560,7 +576,7 @@ def build_domicilios():
     body = f'''<section class="page-hero">
   <div class="wrap">
     {crumbs_html([("/", "Inicio"), ("/domicilios/", "Domicilios")])}
-    <h1>Domicilios de empanadas y arepas{e(EN_CIUDAD)}</h1>
+    <h1>Empanadas y arepas a domicilio en Suba y Usaquén</h1>
     <p class="lede">Pides por WhatsApp, las freímos al momento y te las llevamos calienticas. Sin apps de domicilios: pides directo a la familia.</p>
     <div class="hero-actions">{wa_btn("Pedir domicilio", "Quiero un domicilio. Mi dirección es: ", "domicilios_hero")}<a class="btn btn-ghost" href="/#menu">Ver el menú</a></div>
   </div>
@@ -578,13 +594,89 @@ def build_domicilios():
       </ol>
       <h2>¿Es para muchas personas?</h2>
       <p>Si necesitas varias docenas para una reunión, un cumpleaños o la oficina, mira <a href="/pedidos-grandes/">pedidos grandes y eventos</a> para coordinar con tiempo.</p>
+      <h2>¿Estás cerca?</h2>
+      <p>También puedes pasar por <a href="/empanadas-villa-del-prado/">el local de Villa del Prado</a>, comer ahí o pedir para llevar.</p>
     </div>
   </div>
 </section>
 {cta_final("Te las llevamos calienticas", "Escríbenos tu dirección y lo que quieres pedir.", "Quiero un domicilio.", "cta_final_domicilios")}'''
-    page("/domicilios/", "Domicilios de empanadas" + EN_CIUDAD + " | " + NEG,
-         "Domicilios de empanadas y arepas" + EN_CIUDAD + ". Zona de entrega, horario y formas de pago. Pide por WhatsApp y te las llevamos fritas al momento.",
+    page("/domicilios/", titulo("Empanadas a domicilio en Suba y Usaquén"),
+         "Empanadas y arepas a domicilio en Villa del Prado, Mazurén, Colina Campestre, Cedritos y más barrios del norte de " + CIUDAD + ". Pide directo por WhatsApp, sin apps.",
          body, active="domicilios", schema=[crumbs_ld([("/", "Inicio"), ("/domicilios/", "Domicilios")])], pagina="domicilios")
+
+PICAR, COMIDA = 2, 4      # unidades por persona; cuenta orientativa
+def cuantas(personas, por):
+    """Redondea al múltiplo de tres más cercano hacia arriba, para llevar igual de cada sabor."""
+    n = personas * por
+    return n + (-n % len(PRODS))
+
+def calculadora():
+    precio = D["precio_pagina"]
+    filas = "".join("<tr><th scope='row'>" + str(p) + " personas</th>" + "".join("<td>" + str(cuantas(p, x)) + " <span>" + money(cuantas(p, x) * precio) + "</span></td>" for x in (PICAR, COMIDA)) + "</tr>" for p in (10, 20, 30, 50))
+    return f'''<section class="sec papel" id="calculadora" aria-labelledby="calc-h">
+  <div class="wrap calc">
+    <div>
+      <h2 id="calc-h">¿Cuántas empanadas por persona?</h2>
+      <p>Para picar calcula {PICAR} por persona. Si son la comida, {COMIDA}. Mezcla empanadas y arepas para que haya de todo.</p>
+      <form class="calc-form" id="calc" data-precio="{precio}" data-ids="{e(",".join(PID))}">
+        <label>¿Cuántas personas son?<input name="personas" type="number" inputmode="numeric" min="1" max="70" value="12"></label>
+        <fieldset class="calc-op"><legend>¿Para qué es?</legend>
+          <label class="op"><input type="radio" name="por" value="{PICAR}" checked><span>Para picar</span></label>
+          <label class="op"><input type="radio" name="por" value="{COMIDA}"><span>Es la comida</span></label></fieldset>
+        <p class="calc-r" aria-live="polite"><b id="calc-n">{cuantas(12, PICAR)} unidades</b><span id="calc-d">{cuantas(12, PICAR) // 3} de cada sabor, {money(cuantas(12, PICAR) * precio)} sin domicilio</span></p>
+        <button class="btn btn-aji" type="submit">{I["plus"]}<span>Agregar al pedido</span></button>
+      </form>
+    </div>
+    <table class="calc-t"><caption>Cuentas rápidas, con precio sin domicilio</caption>
+      <thead><tr><td></td><th scope="col">Para picar</th><th scope="col">Es la comida</th></tr></thead><tbody>{filas}</tbody></table>
+  </div>
+</section>'''
+
+def build_local():
+    """El local: la página para quien busca empanadas en Villa del Prado, Suba o la calle 170."""
+    path, nombre = "/empanadas-villa-del-prado/", "El local en Villa del Prado"
+    hora = D["horario_texto"]
+    items = [
+        ("¿Dónde queda el local?", ["En la " + e(D["direccion"][0].lower() + D["direccion"][1:]) + ", localidad de Suba, a pocas cuadras de la calle 170 y de la Autopista Norte."]),
+        ("¿A qué hora abren?", ["Atendemos " + e(hora + " " + cierres()).rstrip()]),
+        ("¿Puedo recoger mi pedido?", ["Sí. Escríbenos por WhatsApp antes de salir y te decimos a qué hora está listo."]),
+        ("¿Cómo puedo pagar?", ["Con " + e(D["pagos"]) + "."]),
+    ]
+    info = [("Dirección", e(D["direccion"]) + ", " + e(CIUDAD)), ("Horario", e(hora[0].upper() + hora[1:] + " " + cierres()).rstrip()), ("Para comer", "En el local o para llevar, con ají incluido."), ("Pago", e(D["pagos"][0].upper() + D["pagos"][1:]) + ".")]
+    body = f'''<section class="page-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), (path, nombre)])}
+    <div class="local">
+      <div>
+        <h1>Empanadas en Villa del Prado, Suba</h1>
+        <p class="lede">Empanadas de papa con carne, de papa con pollo y arepas con queso y bocadillo, fritas al momento a la altura de la calle 171.</p>
+        <p class="estado" data-estado hidden></p>
+        <div class="hero-actions"><a class="btn btn-aji" href="{e(maps_url(True))}" data-mapa="local" rel="noopener" target="_blank">{I["pin"]}<span>Cómo llegar</span></a>{wa_btn("Pedir para recoger", "Quiero pedir para recoger en el local.", "local_hero")}</div>
+      </div>
+      <img class="local-foto" src="{asset(img("foto-local.webp"))}" srcset="{asset(img("foto-local-720.webp"))} 720w, {asset(img("foto-local.webp"))} 1280w" sizes="(max-width:860px) 92vw, 560px" width="1280" height="960" alt="Tres empanadas de maíz de Sabrositas en un plato oscuro" fetchpriority="high">
+    </div>
+  </div>
+</section>
+<section class="sec" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap">
+    <div class="info">{"".join("<div><b>" + a + "</b><span>" + b + "</span></div>" for a, b in info)}</div>
+    <div class="prose" style="margin-top:40px">
+      <h2>Cómo encontrarnos</h2>
+      <p>Estamos sobre la carrera 49B, entre las calles 171 y 172, en el barrio Villa del Prado. Quedamos a pocas cuadras de la calle 170 y del Portal del Norte de TransMilenio.</p>
+      <p>Somos vecinos de la Universidad ECCI, sede calle 170, y de la Liga de Tenis de Bogotá. Buen plan para después de clase o de entrenar.</p>
+      <h2>Qué hay para comer</h2>
+      <ul>{"".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a>: " + e(p["resumen"][0].lower() + p["resumen"][1:]) + "</li>" for p in PRODS)}</ul>
+      <h2>¿Prefieres quedarte en casa?</h2>
+      <p>Llevamos a Villa del Prado, Britalia, Mazurén, Nueva Zelandia y otros barrios cercanos. Mira la <a href="/domicilios/">zona de domicilios</a>. Si es para un grupo, empieza por <a href="/pedidos-grandes/">pedidos grandes</a>.</p>
+      <p><a class="link" href="{e(D["google_resenas"])}" rel="noopener" target="_blank">¿Ya viniste? Deja tu reseña en Google</a></p>
+    </div>
+  </div>
+</section>
+<section class="sec papel" aria-labelledby="lf-h"><div class="wrap"><div class="sec-head"><h2 id="lf-h">Antes de venir</h2></div>{faq_html(items)}</div></section>
+{cta_final("Pide y pasa a recoger", "Escríbenos qué quieres y a qué hora llegas.", "Quiero pedir para recoger en el local.", "cta_final_local")}'''
+    page(path, titulo("Empanadas en Villa del Prado, Suba"),
+         "Empanadas y arepas fritas al momento en la " + D["direccion"].split(",")[0].lower().replace("49b", "49B") + ", Villa del Prado. " + hora[0].upper() + hora[1:] + " Para comer ahí o llevar.",
+         body, schema=[business(), crumbs_ld([("/", "Inicio"), (path, nombre)])], pagina="el local")
 
 def build_grandes():
     body = f'''<section class="page-hero">
@@ -608,7 +700,7 @@ def build_grandes():
     <div class="prose">
       <h2 style="margin-top:0">Qué puedes pedir</h2>
       <ul>{"".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)}</ul>
-      <p>Puedes combinar sabores en el mismo pedido. Dinos cuántas personas son y te ayudamos a calcular.</p>
+      <p>Puedes combinar sabores en el mismo pedido. Si no sabes cuántas llevar, usa <a href="#calculadora">la calculadora</a>.</p>
       <h2>Para que todo salga bien</h2>
       <ul>
         <li>Escríbenos con tiempo para confirmar disponibilidad en la fecha.</li>
@@ -619,9 +711,10 @@ def build_grandes():
     </div>
   </div>
 </section>
+{calculadora()}
 {cta_final("¿Prefieres hablarlo directo?", "Escríbenos y cuadramos cantidades, sabores y hora.", "Quiero cotizar un pedido grande.", "cta_final_grandes")}'''
-    page("/pedidos-grandes/", "Empanadas para eventos y pedidos grandes" + EN_CIUDAD + " | " + NEG,
-         "Empanadas y arepas por docenas para cumpleaños, reuniones y oficinas" + EN_CIUDAD + ". Cotiza en 3 datos por WhatsApp y te las llevamos recién fritas.",
+    page("/pedidos-grandes/", titulo("Empanadas para eventos en " + CIUDAD + ", por docenas"),
+         "Calcula cuántas empanadas por persona necesitas y cuánto cuestan. Por docenas para cumpleaños, oficinas y reuniones en el norte de " + CIUDAD + ". Cotiza por WhatsApp.",
          body, active="grandes", schema=[crumbs_ld([("/", "Inicio"), ("/pedidos-grandes/", "Pedidos grandes")])], pagina="pedidos grandes")
 
 def build_preguntas():
@@ -639,8 +732,8 @@ def build_preguntas():
   </div>
 </section>
 {cta_final("¿Listo para pedir?", "Arma tu pedido en el menú y envíalo por WhatsApp.", "Quiero hacer un pedido.", "cta_final_preguntas")}'''
-    page("/preguntas/", "Preguntas frecuentes | " + NEG,
-         "Domicilios, horarios, formas de pago, pedidos grandes y cómo hacemos nuestras empanadas y arepas" + EN_CIUDAD + ".",
+    page("/preguntas/", titulo("Horario, domicilios y pagos"),
+         "Horario, dirección, domicilios, medios de pago, ají y pedidos grandes de " + NEG + ", empanadas y arepas en Villa del Prado, " + CIUDAD + ".",
          body, active="preguntas", schema=[faq_ld(items), crumbs_ld([("/", "Inicio"), ("/preguntas/", "Preguntas frecuentes")])], pagina="preguntas")
 
 def build_3d():
@@ -750,14 +843,33 @@ def build_404():
 
 # ================================================================ archivos de servidor
 def build_server_files():
+    # lastmod solo cambia cuando cambia el texto de la página: así Google le cree
+    import re
+    reg = os.path.join(SRC, "fechas.json")
+    fechas = json.load(open(reg, encoding="utf-8")) if os.path.exists(reg) else {}
     urls = []
-    for path, noidx in PAGES:
+    for path, noidx, texto, foto in PAGES:
         if noidx or path.endswith(".html"):
             continue
-        pr = "1.0" if path == "/" else ("0.9" if path.strip("/") in PID else "0.7")
-        urls.append("  <url><loc>" + URL + path + "</loc><lastmod>" + HOY + "</lastmod><priority>" + pr + "</priority></url>")
+        h = hashlib.md5(re.sub(r"\?v=\w+|" + HOY, "", texto).encode()).hexdigest()[:12]
+        if (fechas.get(path) or [""])[0] != h:
+            fechas[path] = [h, HOY]
+        urls.append("  <url><loc>" + URL + path + "</loc><lastmod>" + fechas[path][1] + "</lastmod><image:image><image:loc>" + URL + foto + "</image:loc></image:image></url>")
+    json.dump(fechas, open(reg, "w", encoding="utf-8"), indent=1)
+    w = lambda n, t: open(os.path.join(OUT, n), "w", encoding="utf-8").write(t)
+    from urllib.parse import unquote
+    w("favicon.svg", unquote(FAVICON_SVG.split(",", 1)[1]))
+    w("manifest.webmanifest", json.dumps({"name": NEG, "short_name": CORTA, "lang": "es-CO", "start_url": "/", "display": "browser", "background_color": "#FFFAEE", "theme_color": "#2B1A10",
+        "icons": [{"src": img("icono-192.png"), "sizes": "192x192", "type": "image/png"}, {"src": img("logo.png"), "sizes": "512x512", "type": "image/png"}]}, ensure_ascii=False))
+    shutil.copy(os.path.join(SRC, "favicon.ico"), os.path.join(OUT, "favicon.ico"))
+    if D.get("indexnow"):
+        w(D["indexnow"] + ".txt", D["indexnow"])
+    w("llms.txt", "# " + NEG + "\n\n> Negocio familiar de empanadas y arepas en Villa del Prado, Suba, " + CIUDAD + ", Colombia.\n\n"
+      + "- Dirección: " + D["direccion"] + ", " + CIUDAD + "\n- Horario: " + (D["horario_texto"] + " " + cierres()).strip() + "\n- WhatsApp: +" + WA + "\n- Domicilios: " + D["zona_entrega"] + "\n- Pagos: " + D["pagos"] + "\n- Se puede comer en el local o pedir para llevar. El ají va incluido.\n\n## Menú (precio por la página, sin domicilio)\n\n"
+      + "".join("- [" + p["nombre"] + "](" + URL + "/" + p["id"] + "/): " + money(p["precio"]) + " COP. " + p["resumen"] + "\n" for p in PRODS)
+      + "\n## Páginas\n\n- [El local](" + URL + "/empanadas-villa-del-prado/)\n- [Domicilios](" + URL + "/domicilios/)\n- [Pedidos grandes y calculadora](" + URL + "/pedidos-grandes/)\n- [Preguntas](" + URL + "/preguntas/)\n")
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n")
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "\n".join(urls) + "\n</urlset>\n")
     open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write("User-agent: *\nAllow: /\n\nSitemap: " + URL + "/sitemap.xml\n")
     open(os.path.join(OUT, "_headers"), "w", encoding="utf-8").write("""/*
   X-Content-Type-Options: nosniff
@@ -796,7 +908,7 @@ def main():
         for f in os.listdir(imgdir):
             if not f.startswith("."):
                 shutil.copy(os.path.join(imgdir, f), os.path.join(OUT, "img", f))
-    build_home(); build_products(); build_domicilios(); build_grandes(); build_preguntas(); build_3d(); build_privacidad(); build_404()
+    build_home(); build_products(); build_domicilios(); build_local(); build_grandes(); build_preguntas(); build_3d(); build_privacidad(); build_404()
     build_server_files()
 
     print("Listo: " + str(len(PAGES)) + " páginas en public/")
