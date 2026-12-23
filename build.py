@@ -336,7 +336,8 @@ def build_home():
         revs = '<section class="sec"><div class="wrap"><div class="sec-head"><h2>Lo que dicen quienes ya las probaron</h2></div><div class="revs">' + cards + "</div>" + extra + "</div></section>"
     elif D.get("google_resenas"):
         revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
-    body = f'''<section class="hero" aria-labelledby="h1">
+    body = f'''<section class="hero con-foto" aria-labelledby="h1">
+  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-trio-ancha.webp"))}" width="2048" height="1152"><img src="{asset(img("foto-trio.webp"))}" alt="Tres empanadas de maíz de Sabrositas servidas en un plato oscuro" width="900" height="900" fetchpriority="high"></picture>
   <div class="wrap hero-grid">
     <div>
       <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
@@ -344,10 +345,7 @@ def build_home():
       <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="#menu">Ver el menú</a></div>
       <ul class="hero-facts">{facts_html}</ul>
     </div>
-    <div class="hero-art">
-      <button class="hero-pieza" type="button" data-abre aria-pressed="false" aria-label="Partir la empanada para ver el relleno">{pieza(PRODS[0], True)}</button>
-      <a class="precio-sello" href="#menu"><small>Todo a</small>{money(D["precio_pagina"])}</a>
-    </div>
+    <a class="precio-sello" href="#menu"><small>Todo a</small>{money(D["precio_pagina"])}</a>
   </div>
 </section>
 
@@ -355,7 +353,7 @@ def build_home():
   <div class="wrap">
     <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores.</p></div>
     {menu_grid("h3", lazy=False)}
-    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
+    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos del menú. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
   </div>
 </section>
 
@@ -402,7 +400,7 @@ def build_home():
     title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
     desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
     page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
-         head_extra="".join('<link rel="preload" as="image" href="' + asset(img("l" + str(i) + "-" + PRODS[0]["id"] + ".webp")) + '">' for i in (1, 2)))
+         head_extra='<link rel="preload" as="image" media="(min-width:1101px)" href="' + asset(img("foto-trio-ancha.webp")) + '"><link rel="preload" as="image" media="(max-width:1100px)" href="' + asset(img("foto-trio.webp")) + '">')
 
 def build_products():
     for p in PRODS:

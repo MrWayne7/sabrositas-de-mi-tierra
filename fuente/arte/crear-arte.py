@@ -134,7 +134,7 @@ def main():
             a = armado(pid)
             tareas.append((f'<div style="background:{f}">{svg(a, 1000, 1000, "-20 -120 840 840")}</div>', 1000, 1000, f"p-{pid}.webp", 84))
             tareas.append((f'<div style="background:{f}">{svg(a, 112, 112, "-20 -120 840 840")}</div>', 112, 112, f"t-{pid}.webp", 84))
-        tareas.append((og("empanada-papa-carne", "Empanadas y arepas", "Papa con carne, papa con pollo y arepa con queso y bocadillo.", "#2B1A10"), 1200, 630, "og-sabrositas.jpg", 0))
+        tareas.append((f"""<div style="font-family:'Baloo 2';width:1200px;height:630px;color:#fff;background:linear-gradient(90deg,rgba(23,13,7,.8),rgba(23,13,7,.5) 40%,transparent 60%),url('file://{os.path.join(AQUI, "..", "fotos", "trio-16x9.jpg")}') 60% 50%/cover;padding:56px 64px"><b style="font-size:34px;color:#F6C56B">Sabrositas De Mi Tierra</b><h1 style="font-size:80px;line-height:.98;margin-top:70px;letter-spacing:-1px">Empanadas<br>y arepas</h1><p style="font:700 30px/1.35 'Nunito Sans';margin-top:22px;color:#FFF1D2">Pide por WhatsApp</p></div>""", 1200, 630, "og-sabrositas.jpg", 0))
         tareas.append((og("empanada-papa-carne", "Empanada de papa con carne", "Masa de maíz. Pídela por WhatsApp.", FONDO["empanada-papa-carne"]), 1200, 630, "og-empanada-papa-carne.jpg", 0))
         tareas.append((og("empanada-papa-pollo", "Empanada de papa con pollo", "Masa de maíz. Pídela por WhatsApp.", FONDO["empanada-papa-pollo"]), 1200, 630, "og-empanada-papa-pollo.jpg", 0))
         tareas.append((og("arepa-maiz-queso", "Arepa con queso y bocadillo", "De maíz. Pídela por WhatsApp.", FONDO["arepa-maiz-queso"]), 1200, 630, "og-arepa-maiz-queso.jpg", 0))

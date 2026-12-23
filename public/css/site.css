@@ -130,6 +130,25 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .loaded .hero-pieza{transform:none;opacity:1}
 .loaded .precio-sello{transform:rotate(-8deg)}
 
+/* portada con la foto real de las empanadas */
+.hero.con-foto{background:#170d07}
+.hero-foto{position:absolute;inset:0;z-index:-1}
+.hero-foto img{width:100%;height:100%;object-fit:cover;object-position:78% 50%}
+.hero-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(23,13,7,.86) 0%,rgba(23,13,7,.66) 34%,rgba(23,13,7,0) 58%),linear-gradient(180deg,rgba(23,13,7,.7) 0,rgba(23,13,7,0) 130px)}
+.js .hero-foto img{transform:scale(1.07);transition:transform 2.4s var(--ease-out)}
+.loaded .hero-foto img{transform:none}
+.con-foto .precio-sello{right:0;bottom:-4%}
+@media (min-width:1101px){ .hero.con-foto{min-height:min(780px,92vh);display:grid;align-items:center} .con-foto .hero-grid{position:relative} }
+@media (max-width:1100px){
+  .hero.con-foto{padding-top:0}
+  .hero-foto{position:relative;inset:auto;display:block;aspect-ratio:1/1;max-height:62vh;width:100%;overflow:hidden}
+  .hero-foto img{object-position:50% 60%}
+  .hero-foto::after{background:linear-gradient(180deg,rgba(23,13,7,.72) 0,rgba(23,13,7,0) 34%,rgba(23,13,7,0) 70%,#170d07 100%)}
+  .con-foto .hero-grid{grid-template-columns:1fr;position:relative;margin-top:-4px}
+  .con-foto .precio-sello{top:-112px;bottom:auto;right:var(--pad)}
+}
+@media (min-width:1500px){ .con-foto .precio-sello{right:-190px} }
+
 /* ---------- secciones ---------- */
 .sec{padding:clamp(64px,9vw,120px) 0}
 .sec-head{max-width:640px;margin-bottom:clamp(28px,4vw,48px)}
