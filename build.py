@@ -250,7 +250,8 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
     PAGES.append((path, noindex))
 
 _tok = (D.get("analitica") or {}).get("cloudflare_token")
-# Medición sin cookies de Cloudflare. Clarity sí usa cookies: lo carga site.js cuando la persona acepta.
+# Medición sin cookies de Cloudflare. Pages ya la inyecta sola: el token va vacío para no contar cada visita dos veces.
+# Clarity sí usa cookies: lo carga site.js cuando la persona acepta.
 BEACON = ("<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='" + json.dumps({"token": _tok}) + "'></script><!-- End Cloudflare Web Analytics -->") if _tok else ""
 
 PAGES = []
