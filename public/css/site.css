@@ -1,6 +1,8 @@
 /* ============================================================
    Sabrositas De Mi Tierra — sistema de diseño compartido
    ============================================================ */
+@font-face{font-family:"Baloo 2";font-weight:600 800;font-display:swap;src:url(/fonts/baloo-2.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:400 800;font-display:swap;src:url(/fonts/nunito-sans.woff2) format("woff2")}
 @view-transition { navigation: auto; }
 :root{
   --tierra:#2B1A10; --tierra-2:#3E2717; --tierra-3:#5A3A24;
@@ -52,7 +54,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 
 /* ---------- navegación ---------- */
 .nav{position:fixed;inset:0 0 auto;z-index:60;padding-top:env(safe-area-inset-top,0px);transition:background .3s,box-shadow .3s,color .3s;color:var(--texto)}
-.nav.on-dark{color:var(--masa)}
+.nav.on-dark{color:var(--masa);background:linear-gradient(180deg,rgba(23,13,7,.62),rgba(23,13,7,0))}
 .nav.solid{background:rgba(255,250,240,.94);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);box-shadow:0 1px 0 var(--borde);color:var(--texto)}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Baloo 2";font-weight:800;font-size:1.25rem;line-height:1}
@@ -287,6 +289,10 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .prose p+p{margin-top:12px}
 .prose ul{padding-left:1.2em;display:grid;gap:6px;margin-top:10px}
 .prose a{font-weight:800}
+.prose ul + p,.prose ol + p{margin-top:16px}
+.prose .steps h3{margin:0 0 6px;color:var(--texto)}
+.steps.tres{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.nw{white-space:nowrap}
 
 .pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
 .pd-img{border-radius:30px;overflow:hidden;aspect-ratio:1/1;background:var(--tierra-2);position:sticky;top:96px}
@@ -312,7 +318,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .form .btn{width:100%}
 .form .fine{font-size:.86rem;color:var(--texto-2);font-weight:600}
 
-.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:8px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px;margin-top:8px}
 .info > div{background:#fff;border:2px solid var(--borde);border-radius:20px;padding:20px}
 .info b{display:block;font-family:"Baloo 2";font-size:1.25rem;margin-bottom:4px}
 .info span{color:var(--texto-2);font-weight:600}
@@ -321,6 +327,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .foot{background:#1d110a;color:#cdb79d;padding:clamp(56px,7vw,84px) 0 calc(28px + env(safe-area-inset-bottom,0px));font-weight:600}
 .foot a{text-decoration:none}
 .foot a:hover{color:#fff}
+.foot .about + p{margin-top:12px}
 .foot-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:32px}
 .foot h2{font-family:"Nunito Sans";font-size:.95rem;font-weight:800;color:#fff;margin-bottom:12px;letter-spacing:0}
 .foot ul{list-style:none;display:grid;gap:8px}
@@ -381,7 +388,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .mbar .mver{justify-content:space-between;padding:0 20px}
 .mbar .mcart{flex:0 0 auto;background:#fff;border:2px solid var(--borde);color:var(--tierra);position:relative}
 .mbar .mcart .cart-n{top:-6px;right:-6px}
-@media (max-width:760px){ .mbar{display:flex} body{padding-bottom:84px} .nav-cta .cart-btn{display:none} }
+@media (max-width:760px){ .mbar{display:flex} .foot{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))} .tile{min-height:0} .tile p{margin-bottom:8px} .nav-cta .cart-btn{display:none} }
 
 .toast{position:fixed;left:50%;bottom:110px;z-index:95;transform:translate(-50%,20px);opacity:0;background:var(--tierra);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;transition:opacity .25s,transform .35s var(--ease);pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}

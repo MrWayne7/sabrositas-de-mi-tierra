@@ -63,7 +63,10 @@ $$('[data-wa]').forEach(function(a){
   var msg = a.getAttribute('data-wa') || '';
   a.href = waUrl(hola(msg));
   a.target = '_blank'; a.rel = 'noopener';
-  a.addEventListener('click', function(){ track('whatsapp_click', { origen: a.getAttribute('data-origen') || 'boton' }); });
+  a.addEventListener('click', function(e){
+    // si ya armó un pedido, el botón lo abre en vez de mandar un mensaje vacío
+    if (/^Quiero (hacer un pedido|un domicilio|pedir)/.test(msg) && drawer && count()){ e.preventDefault(); openCart(); return; }
+    track('whatsapp_click', { origen: a.getAttribute('data-origen') || 'boton' }); });
 });
 $$('a[href^="tel:"]').forEach(function(a){ a.addEventListener('click', function(){ track('llamada_click'); }); });
 
@@ -118,7 +121,7 @@ function toast(t){
 }
 function paint(){
   var n = count();
-  $$('.cart-n').forEach(function(b){ b.textContent = n; b.classList.toggle('has', n > 0); });
+  $$('.cart-n').forEach(function(b){ b.textContent = n; b.classList.toggle('has', n > 0); if (b.parentNode.hasAttribute('data-open-cart')) b.parentNode.setAttribute('aria-label', 'Ver mi pedido: ' + n); });
   $$('.mver').forEach(function(b){ b.hidden = !n; });
   var mw = $('#mbar .btn-wa[data-wa]'), mt = $('#mbar-total'); if (mw) mw.hidden = n > 0; if (mt) mt.textContent = money(total());
   var ult = ultimo(), rep = $('#repetir'); if (rep) rep.hidden = !ult || n > 0;
@@ -167,7 +170,14 @@ function closeCart(){
 }
 $$('[data-open-cart]').forEach(function(b){ b.addEventListener('click', openCart); });
 $$('[data-close-cart]').forEach(function(b){ b.addEventListener('click', closeCart); });
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeCart(); });
+document.addEventListener('keydown', function(e){ 
+  if (!drawer || !drawer.classList.contains('open')) return;
+  if (e.key === 'Escape') return closeCart();
+  if (e.key !== 'Tab') return;
+  var f = $$('button,a[href],input', drawer).filter(function(x){ return x.offsetParent !== null; }), a = document.activeElement;
+  if (e.shiftKey && a === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && a === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+});
 $$('[data-add]').forEach(function(b){
   b.addEventListener('click', function(){
     var q = 1, src = b.getAttribute('data-qty-from');
@@ -239,6 +249,7 @@ window.addEventListener('storage', function(e){ if (e.key === KEY){ try { cart =
 
 /* ---------- formulario de pedidos grandes: arma el mensaje de WhatsApp ---------- */
 var fg = $('#form-grande');
+if (fg) fg.elements.fecha.min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 if (fg) fg.addEventListener('submit', function(e){
   e.preventDefault();
   var d = new FormData(fg);

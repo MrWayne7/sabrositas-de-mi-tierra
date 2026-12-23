@@ -140,11 +140,11 @@ def nav_html(active, dark):
     links = "".join('<a href="' + h + '"' + (' aria-current="page"' if k == active else "") + ">" + t + "</a>" for h, t, k in NAV)
     return f'''<header class="nav{" on-dark" if dark else ""}" id="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="/" aria-label="{e(NEG)}, inicio">{LOGO}<span>Sabrositas<small>De Mi Tierra</small></span></a>
+    <a class="brand" href="/">{LOGO}<span>Sabrositas <small>De Mi Tierra</small></span></a>
     <nav class="nav-links" id="nav-links" aria-label="Principal">{links}</nav>
     <div class="nav-cta">
       {wa_btn("Pedir", "Quiero hacer un pedido.", "nav")}
-      <button class="cart-btn" type="button" data-open-cart aria-label="Ver mi pedido">{I["cart"]}<span class="cart-n">0</span></button>
+      <button class="cart-btn" type="button" data-open-cart aria-label="Ver mi pedido: 0">{I["cart"]}<span class="cart-n">0</span></button>
       <button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links"><i></i><i></i></button>
     </div>
   </div>
@@ -153,7 +153,7 @@ def nav_html(active, dark):
 def foot_html():
     contacto = []
     if WA:
-        contacto.append('<li><a href="https://wa.me/' + WA + '" data-wa="Quiero hacer un pedido." data-origen="pie">WhatsApp' + ((" " + e(D["telefono_visible"])) if D.get("telefono_visible") else "") + "</a></li>")
+        contacto.append('<li><a href="https://wa.me/' + WA + '" data-wa="Quiero hacer un pedido." data-origen="pie">WhatsApp' + ((' <span class="nw">' + e(D["telefono_visible"]) + "</span>") if D.get("telefono_visible") else "") + "</a></li>")
     else:
         contacto.append('<li><a href="https://wa.me/" data-wa="Quiero hacer un pedido." data-origen="pie">Pedir por WhatsApp</a></li>')
     if D.get("instagram"):
@@ -219,7 +219,7 @@ def chrome_tail(pagina_nombre):
   </aside>
 </div>
 <div class="mbar" id="mbar">
-  <button class="btn mcart" type="button" data-open-cart aria-label="Ver mi pedido">{I["cart"]}<span class="cart-n">0</span></button>
+  <button class="btn mcart" type="button" data-open-cart aria-label="Ver mi pedido: 0">{I["cart"]}<span class="cart-n">0</span></button>
   {wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "barra_movil")}
   <button class="btn btn-wa mver" type="button" data-open-cart hidden><span>Ver mi pedido</span><b id="mbar-total"></b></button>
 </div>
@@ -254,9 +254,8 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="apple-touch-icon" href="{img("logo.png")}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/baloo-2.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/nunito-sans.woff2" crossorigin>
 <link rel="stylesheet" href="{asset("/css/site.css")}">
 {head_extra}
 {schemas}
@@ -289,17 +288,22 @@ FRASE = {"portada": "principal", "viaje 3D": "del viaje 3D", "404": "de error"}
 for _p in PRODS:
     FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
 
+def fuentes(nombre, chica, grande, sizes):
+    """src + srcset: el celular baja la versión pequeña (la crea crear-arte.py)."""
+    a, b = asset(img(nombre + "-" + str(chica) + ".webp")), asset(img(nombre + ".webp"))
+    return 'src="' + b + '" srcset="' + a + " " + str(chica) + "w, " + b + " " + str(grande) + 'w" sizes="' + sizes + '"'
+
 def pieza(p, eager=False, alt=""):
     """Tres capas transparentes: la empanada o la arepa se parte y deja ver el relleno."""
     lz = "" if eager else ' loading="lazy" decoding="async"'
-    capas = "".join('<img class="capa k' + str(i) + '" src="' + asset(img("l" + str(i) + "-" + p["id"] + ".webp")) + '" alt="" width="800" height="600"' + lz + ">" for i in range(3))
+    capas = "".join('<img class="capa k' + str(i) + '" ' + fuentes("l" + str(i) + "-" + p["id"], 400, 800, "(max-width:760px) 82vw, 380px") + ' alt="" width="800" height="600"' + lz + ">" for i in range(3))
     rol = ' role="img" aria-label="' + e(alt) + '"' if alt else ""
     return '<span class="pieza" data-pieza' + rol + ">" + capas + "</span>"
 
 def prod_card(p, h="h3", lazy=True):
     tag = '<span class="prod-tag">' + e(p["etiqueta"]) + "</span>" if p.get("etiqueta") else ""
     return f'''<article class="prod">
-  <button class="prod-img f-{p["id"]}" type="button" data-abre aria-pressed="false" aria-label="Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, not lazy)}{tag}</button>
+  <button class="prod-img f-{p["id"]}" type="button" data-abre aria-pressed="false" aria-label="{e(p.get("etiqueta") or p["corto"])}. Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, not lazy)}{tag}</button>
   <div class="prod-body">
     <{h}><a href="/{p["id"]}/">{e(p["nombre"])}</a></{h}>
     <p>{e(p["resumen"])}</p>
@@ -314,9 +318,9 @@ def prod_card(p, h="h3", lazy=True):
 def foto_arepa(eager=False):
     """Fotos reales: la arepa entera y, al tocar, partida."""
     lz = "" if eager else ' loading="lazy" decoding="async"'
-    return ('<button class="parte" type="button" data-abre aria-pressed="false" aria-label="Ver la arepa entera o partida">'
-            '<img class="ent" src="' + asset(img("foto-arepa-entera.webp")) + '" alt="Tres arepas de maíz doradas en un plato oscuro" width="1200" height="900"' + lz + ">"
-            '<img class="par" src="' + asset(img("foto-arepa-partida.webp")) + '" alt="Arepa partida en dos, con queso derretido y bocadillo en el centro" width="1200" height="900"' + lz + ">"
+    return ('<button class="parte" type="button" data-abre aria-pressed="false">'
+            '<img class="ent" ' + fuentes("foto-arepa-entera", 720, 1200, "(max-width:860px) 92vw, 620px") + ' alt="Tres arepas de maíz doradas en un plato oscuro" width="1200" height="900"' + lz + ">"
+            '<img class="par" ' + fuentes("foto-arepa-partida", 720, 1200, "(max-width:860px) 92vw, 620px") + ' alt="Arepa partida en dos, con queso derretido y bocadillo en el centro" width="1200" height="900"' + lz + ">"
             '<span class="tab"><i>Entera</i><i>Partida</i></span></button>')
 
 def rapidos():
@@ -396,7 +400,7 @@ def build_home():
     elif D.get("google_resenas") and not visita:
         revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
     body = f'''<section class="hero con-foto" aria-labelledby="h1">
-  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-mixto-ancha.webp"))}" width="2048" height="1152"><img src="{asset(img("foto-mixto.webp"))}" alt="Empanadas de maíz y arepas de Sabrositas en un plato oscuro, con una arepa partida que muestra el queso y el bocadillo" width="900" height="900" fetchpriority="high"></picture>
+  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-mixto-ancha-1440.webp"))} 1440w, {asset(img("foto-mixto-ancha.webp"))} 2048w" sizes="100vw" width="2048" height="1152"><img src="{asset(img("foto-mixto.webp"))}" alt="Empanadas de maíz y arepas de Sabrositas en un plato oscuro, con una arepa partida que muestra el queso y el bocadillo" width="900" height="900" fetchpriority="high"></picture>
   <div class="wrap hero-grid">
     <div>
       <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
@@ -464,12 +468,12 @@ def build_home():
   </div>
 </section>
 
-{cta_final("¿Antojado? Te las freímos ya.", "Escríbenos y en un momento te confirmamos tu pedido.", "Quiero hacer un pedido.", "cta_final_portada")}'''
+{cta_final("¿Antojado? Pídelas recién fritas", "Escríbenos y te confirmamos tu pedido y la hora de entrega.", "Quiero hacer un pedido.", "cta_final_portada")}'''
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": NEG, "url": URL + "/", "inLanguage": "es-CO", "publisher": {"@id": URL + "/#negocio"}}
     title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
     desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
     page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
-         head_extra='<link rel="preload" as="image" media="(min-width:1101px)" href="' + asset(img("foto-mixto-ancha.webp")) + '"><link rel="preload" as="image" media="(max-width:1100px)" href="' + asset(img("foto-mixto.webp")) + '">')
+         head_extra='<link rel="preload" as="image" fetchpriority="high" media="(min-width:1101px)" imagesrcset="' + asset(img("foto-mixto-ancha-1440.webp")) + " 1440w, " + asset(img("foto-mixto-ancha.webp")) + ' 2048w" imagesizes="100vw"><link rel="preload" as="image" fetchpriority="high" media="(max-width:1100px)" href="' + asset(img("foto-mixto.webp")) + '">')
 
 def build_products():
     for p in PRODS:
@@ -537,7 +541,7 @@ def build_domicilios():
     info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
     if maps_url() and D.get("direccion"):
         info.append('<div><b>El local</b><span>' + e(D["direccion"]) + '. <a href="' + e(maps_url(True)) + '" data-mapa="domicilios" rel="noopener" target="_blank">Cómo llegar</a></span></div>')
-    bl = ("<h2>Barrios donde entregamos</h2><ul>" + "".join("<li>" + e(b) + "</li>" for b in barrios) + "</ul><p>¿Tu barrio no está en la lista? Escríbenos igual: muchas veces sí llegamos.</p>") if barrios else ""
+    bl = ("<h2>Barrios donde entregamos</h2><ul class='chips'>" + "".join("<li>" + e(b) + "</li>" for b in barrios) + "</ul><p>¿Tu barrio no está en la lista? Escríbenos igual: muchas veces sí llegamos.</p>") if barrios else ""
     body = f'''<section class="page-hero">
   <div class="wrap">
     {crumbs_html([("/", "Inicio"), ("/domicilios/", "Domicilios")])}
@@ -552,7 +556,7 @@ def build_domicilios():
     <div class="prose" style="margin-top:40px">
       {bl}
       <h2>Cómo funciona</h2>
-      <ol class="steps" style="margin-top:16px">
+      <ol class="steps tres">
         <li><h3>Haces el pedido</h3><p>Desde el <a href="/#menu">menú</a> o escribiéndonos directo por WhatsApp.</p></li>
         <li><h3>Confirmamos</h3><p>Te decimos el total con domicilio y el tiempo estimado de entrega.</p></li>
         <li><h3>Freímos y despachamos</h3><p>Salen de la paila al domicilio para que lleguen crocantes.</p></li>
@@ -672,7 +676,7 @@ def build_3d():
     {menu_grid("h3")}
   </div>
 </section>
-{cta_final("Recién salidas de la paila", "Te confirmamos el pedido por WhatsApp en un momento.", "Vi el viaje 3D y quiero pedir.", "cta_final_3d")}'''
+{cta_final("Recién salidas de la paila", "Te confirmamos el pedido y la hora de entrega por WhatsApp.", "Vi el viaje 3D y quiero pedir.", "cta_final_3d")}'''
     loader = f'''<div id="loader" role="status" aria-live="polite"><div class="load-in">
   <div class="grano" aria-hidden="true"><div class="fillw"><span id="load-fill"></span></div><svg viewBox="0 0 64 84"><path d="M32 2C14 2 4 22 4 44c0 22 12 38 28 38s28-16 28-38C60 22 50 2 32 2z" fill="none" stroke="#F6C56B" stroke-width="3"/></svg></div>
   <div class="load-row"><span>Calentando la paila</span><span id="load-n">000</span></div>
@@ -751,6 +755,8 @@ def build_server_files():
   Cache-Control: public, max-age=31536000, immutable
 /css/*
   Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
 /img/*
   Cache-Control: public, max-age=2592000
 """)
@@ -769,6 +775,7 @@ def main():
     shutil.copy(os.path.join(SRC, "viaje", "viaje.js"), os.path.join(OUT, "js", "viaje.js"))
     for f in ("three.min.js", "lenis.min.js"):
         shutil.copy(os.path.join(SRC, "vendor", f), os.path.join(OUT, "js", f))
+    shutil.copytree(os.path.join(SRC, "fonts"), os.path.join(OUT, "fonts"), dirs_exist_ok=True)
     imgdir = os.path.join(SRC, "img")
     if os.path.isdir(imgdir):
         for f in os.listdir(imgdir):

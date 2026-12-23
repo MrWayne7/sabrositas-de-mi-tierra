@@ -149,9 +149,15 @@ def main():
         tareas.append((f"""<div style="font-family:'Baloo 2';width:1200px;height:630px;color:#fff;background:linear-gradient(90deg,rgba(23,13,7,.8),rgba(23,13,7,.5) 40%,transparent 60%),url('file://{os.path.join(AQUI, "..", "fotos", "mixto-16x9.jpg")}') 60% 50%/cover;padding:56px 64px"><b style="font-size:34px;color:#F6C56B">Sabrositas De Mi Tierra</b><h1 style="font-size:80px;line-height:.98;margin-top:70px;letter-spacing:-1px">Empanadas<br>y arepas</h1><p style="font:700 30px/1.35 'Nunito Sans';margin-top:22px;color:#FFF1D2">Pide por WhatsApp</p></div>""", 1200, 630, "og-sabrositas.jpg", 0))
         tareas.append((og("empanada-papa-carne", "Empanada de papa con carne", "Masa de maíz. Pídela por WhatsApp.", FONDO["empanada-papa-carne"]), 1200, 630, "og-empanada-papa-carne.jpg", 0))
         tareas.append((og("empanada-papa-pollo", "Empanada de papa con pollo", "Masa de maíz. Pídela por WhatsApp.", FONDO["empanada-papa-pollo"]), 1200, 630, "og-empanada-papa-pollo.jpg", 0))
-        tareas.append((og("arepa-maiz-queso", "Arepa con queso y bocadillo", "De maíz. Pídela por WhatsApp.", FONDO["arepa-maiz-queso"]), 1200, 630, "og-arepa-maiz-queso.jpg", 0))
+        tareas.append((f"""<div style="font-family:'Baloo 2';width:1200px;height:630px;color:#fff;background:linear-gradient(90deg,rgba(23,13,7,.8),rgba(23,13,7,.5) 40%,transparent 60%),url('file://{os.path.join(AQUI, "..", "fotos", "arepa-abierta-16x9.jpg")}') 60% 50%/cover;padding:56px 64px"><b style="font-size:34px;color:#F6C56B">Sabrositas De Mi Tierra</b><h1 style="font-size:72px;line-height:.98;margin-top:70px;letter-spacing:-1px;width:520px">Arepa con queso y bocadillo</h1><p style="font:700 30px/1.35 'Nunito Sans';margin-top:22px;color:#FFF1D2">Pide por WhatsApp</p></div>""", 1200, 630, "og-arepa-maiz-queso.jpg", 0))
         tareas.append((f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-8 -4 72 72"><rect x="-8" y="-4" width="72" height="72" fill="#2B1A10"/>{LUNA}</svg>', 512, 512, "logo.png", 0))
         with ThreadPoolExecutor(4) as ex:
             list(ex.map(lambda t: foto(t[0], t[1], t[2], os.path.join(IMG, t[3]), tmp, t[4]), tareas))
+        # versiones pequeñas para celular
+        chicas = [(f"l{i}-{pid}", 400) for pid in FONDO for i in range(3)] + [("foto-arepa-entera", 720), ("foto-arepa-partida", 720), ("foto-mixto-ancha", 1440)]
+        for n, w in chicas:
+            png, base = os.path.join(tmp, n + ".png"), os.path.join(IMG, n)
+            subprocess.run(["dwebp", "-quiet", base + ".webp", "-o", png], check=True)
+            subprocess.run(["cwebp", "-quiet", "-q", "78", "-alpha_q", "90", "-resize", str(w), "0", png, "-o", f"{base}-{w}.webp"], check=True)
     print("Listo:", len(tareas), "imágenes en fuente/img")
 if __name__ == "__main__": main()
