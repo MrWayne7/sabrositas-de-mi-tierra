@@ -43,7 +43,7 @@ function loadScript(src){
 }
 
 var QS = location.search;
-var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('mov');
 var finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
 var SNAP = /[?&]snap/.test(QS);
 var FORCE_U = (function(){ var m = /[?&]u=([\d.]+)/.exec(QS); return m ? clamp(parseFloat(m[1])) : null; })();

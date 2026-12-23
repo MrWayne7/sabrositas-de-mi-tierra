@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Reservas | Sabrositas</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Baloo 2";font-weight:600 800;font-display:swap;src:url(/fonts/baloo-2.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:400 800;font-display:swap;src:url(/fonts/nunito-sans.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:600 17px/1.5 "Nunito Sans",system-ui,sans-serif;color:#2B1A10;background:#F4E6CB;padding:0 16px 60px}
+main{max-width:760px;margin:auto}[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:auto;padding:18px 0}
+h1,h2{font-family:"Baloo 2";line-height:1.1}h1{font-size:1.7rem}h2{font-size:1.5rem;margin:30px 0 4px}
+button,.b{font:inherit;font-weight:800;min-height:48px;padding:0 18px;border-radius:12px;border:2px solid #2B1A10;background:#fff;color:#2B1A10;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.si{background:#12803B;border-color:#12803B;color:#fff}.fino{border-color:transparent;background:none;text-decoration:underline}
+input{font:inherit;width:100%;min-height:54px;border:2px solid #2B1A10;border-radius:12px;padding:0 14px;background:#fff}
+form{display:grid;gap:12px;max-width:420px;margin-top:20vh}
+article{background:#fff;border-radius:16px;padding:18px;margin-top:12px}
+article.rechazada,article.entregada{opacity:.62}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.top b{font-family:"Baloo 2";font-size:1.6rem;line-height:1.1}.est{font-weight:800}.solicitada .est{color:#B52B1E}.confirmada .est{color:#12803B}
+ul{list-style:none;font-size:1.15rem;font-weight:800;margin:8px 0}.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.suma{color:#5B4231}
+#msg{min-height:1.5em;font-weight:800;color:#B52B1E}
+</style></head><body>
+<header><h1>Reservas</h1><button id="salir" class="fino" hidden>Salir</button></header>
+<main><form id="f"><label for="c">Clave del panel</label><input id="c" type="password" autocomplete="current-password" required><button class="si">Entrar</button></form><p id="msg" role="status"></p><div id="l"></div></main>
+<script>
+(function(){
+var K='sab_panel',l=document.getElementById('l'),f=document.getElementById('f'),m=document.getElementById('msg'),s=document.getElementById('salir'),clave=null,P={};
+try{clave=localStorage.getItem(K)}catch(e){}
+var MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' '),DS='domingo lunes martes miércoles jueves viernes sábado'.split(' ');
+var MODO={recoger:'Recoge en el local',domicilio:'Domicilio',evento:'Evento o pedido grande'},EST={solicitada:'Por confirmar',confirmada:'Confirmada',rechazada:'No se pudo',entregada:'Entregada'};
+function h12(h){var a=h.split(':');return(a[0]%12||12)+':'+a[1]+(a[0]<12?' a.m.':' p.m.')}
+function dia(d){var x=new Date(d+'T12:00:00Z');return DS[x.getUTCDay()]+' '+x.getUTCDate()+' '+MES[x.getUTCMonth()]}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function api(o){return fetch('/api/panel',Object.assign({headers:{authorization:'Bearer '+encodeURIComponent(clave),'content-type':'application/json'}},o)).then(function(r){return r.json().then(function(d){if(!r.ok){if(r.status===401)salir();throw Error(d.error)}return d})})}
+function salir(){clave=null;try{localStorage.removeItem(K)}catch(e){}l.textContent='';f.hidden=false;s.hidden=true}
+function lleva(it){return Object.keys(it).map(function(k){return it[k]+' x '+(P[k]||k)})}
+function wa(r){var t=r.telefono;if(t.length===10)t='57'+t;
+ var q=r.estado==='rechazada'?'Hola '+r.nombre+', somos Sabrositas De Mi Tierra. No alcanzamos a tener tu reserva '+r.codigo+' para el '+dia(r.dia)+' a las '+h12(r.hora)+'. ¿Te sirve otra hora?'
+ :'Hola '+r.nombre+', somos Sabrositas De Mi Tierra. Tu reserva '+r.codigo+' está confirmada para el '+dia(r.dia)+' a las '+h12(r.hora)+': '+lleva(r.items).join(', ')+'.';
+ return 'https://wa.me/'+t+'?text='+encodeURIComponent(q)}
+function cambia(r,e){api({method:'POST',body:JSON.stringify({id:r.id,estado:e})}).then(trae).catch(function(e){m.textContent=e.message})}
+function pinta(d){P=d.productos;l.textContent='';f.hidden=true;s.hidden=false;var ult='';
+ if(!d.reservas.length)l.appendChild(el('p','','No hay reservas pendientes.'));
+ d.reservas.forEach(function(r){
+  if(r.dia!==ult){ult=r.dia;var t={},n=0;d.reservas.forEach(function(x){if(x.dia===ult&&(x.estado==='confirmada'||x.estado==='solicitada'))for(var k in x.items){t[k]=(t[k]||0)+x.items[k];n+=x.items[k]}});
+   l.appendChild(el('h2','',(ult===d.hoy?'Hoy, ':'')+dia(ult)));l.appendChild(el('p','suma',n?'Para preparar: '+lleva(t).join(', '):'Nada por preparar'))}
+  var a=el('article',r.estado),o=el('div','top');o.appendChild(el('b','',h12(r.hora)));o.appendChild(el('span','est',EST[r.estado]+' ('+r.codigo+')'));a.appendChild(o);
+  var u=el('ul');lleva(r.items).forEach(function(x){u.appendChild(el('li','',x))});a.appendChild(u);
+  a.appendChild(el('p','',r.nombre+', '+r.telefono));a.appendChild(el('p','',MODO[r.modo]+(r.direccion?': '+r.direccion:'')));if(r.nota)a.appendChild(el('p','','Nota: '+r.nota));
+  a.appendChild(el('p','','Total $'+r.total.toLocaleString('es-CO')+(r.modo==='recoger'?'':', sin domicilio')));
+  var c=el('div','acc');function b(x,e,k){var y=el('button',k,x);y.onclick=function(){y.disabled=true;cambia(r,e)};c.appendChild(y)}
+  if(r.estado==='solicitada'){b('Confirmar','confirmada','si');b('No alcanzamos','rechazada')}
+  else{if(r.estado!=='entregada'){var w=el('a','b si','Avisarle por WhatsApp');w.href=wa(r);w.target='_blank';w.rel='noopener';c.appendChild(w)}
+   if(r.estado==='confirmada')b('Entregada','entregada');b('Volver a por confirmar','solicitada','fino')}
+  a.appendChild(c);l.appendChild(a)})}
+function trae(){return api().then(function(d){m.textContent='';pinta(d)}).catch(function(e){m.textContent=e.message||'Sin conexión'})}
+f.onsubmit=function(e){e.preventDefault();clave=document.getElementById('c').value;api().then(function(d){try{localStorage.setItem(K,clave)}catch(e){}document.getElementById('c').value='';m.textContent='';pinta(d)}).catch(function(e){m.textContent=e.message})};
+s.onclick=salir;if(clave)trae();setInterval(function(){if(clave&&!document.hidden)trae()},60000);
+document.addEventListener('visibilitychange',function(){if(clave&&!document.hidden)trae()});
+})();
+</script></body></html>

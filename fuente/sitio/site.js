@@ -10,7 +10,7 @@ var html = document.documentElement;
 html.classList.add('js');
 var $ = function(s, r){ return (r || document).querySelector(s); };
 var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('mov');
 var money = function(n){ return '$' + Math.round(n).toLocaleString('es-CO'); };
 var KEY = 'sab_pedido_v1', ULT = 'sab_ultimo_v1', DAT = 'sab_datos_v1';
 function leer(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -146,6 +146,7 @@ function paint(){
     list.appendChild(row);
   });
   if (tot) tot.textContent = money(total());
+  var mn = $('#cart-min'); if (mn) mn.hidden = !n || n >= C.minDomicilio;
 }
 function set(id, q){ if (q <= 0) delete cart[id]; else cart[id] = Math.min(99, q); save(); paint(); }
 function add(id, q){
@@ -197,7 +198,7 @@ $$('[data-qty]').forEach(function(box){
 $$('[data-wa-now]').forEach(function(a){
   a.addEventListener('click', function(e){
     var id = a.getAttribute('data-wa-now'), o = $(a.getAttribute('data-qty-from')), q = o ? parseInt(o.textContent, 10) || 1 : 1;
-    a.href = waUrl(hola('Quiero pedir ' + q + ' x ' + P[id].nombre + ' (' + money(q * P[id].precio) + ').\n\nMi nombre: \nDirección / barrio: \nPago: ' + (C.pagos || 'efectivo o transferencia')));
+    a.href = waUrl(hola('Quiero pedir ' + q + ' x ' + P[id].nombre + ' (' + money(q * P[id].precio) + ').\n\nMi nombre: \n' + (q < C.minDomicilio ? 'Lo recojo en el local a las: ' : 'Dirección / barrio: ') + '\nPago: ' + (C.pagos || 'efectivo o transferencia')));
     a.target = '_blank'; a.rel = 'noopener';
     track('whatsapp_click', { origen: 'pedir_ya', producto: id });
   });
@@ -226,8 +227,10 @@ if (datos){
 var co = $('#checkout');
 if (co) co.addEventListener('click', function(e){
   if (!count()){ e.preventDefault(); toast('Agrega al menos un producto'); return; }
+  var pocas = count() < C.minDomicilio;
+  if (pocas && campo('direccion')){ e.preventDefault(); toast('A domicilio son mínimo ' + C.minDomicilio); datos.elements.direccion.focus(); return; }
   var lines = Object.keys(cart).map(function(id){ return '• ' + cart[id] + ' x ' + P[id].nombre + ' — ' + money(cart[id] * P[id].precio); }).join('\n');
-  co.href = waUrl(hola('Quiero hacer este pedido:\n\n' + lines + '\n\nTotal: ' + money(total()) + ' (sin domicilio)\n\nMi nombre: ' + campo('nombre') + '\nDirección / barrio: ' + campo('direccion') + '\nPago: ' + (campo('pago') || C.pagos || 'efectivo o transferencia') + (campo('nota') ? '\nNota: ' + campo('nota') : '')));
+  co.href = waUrl(hola('Quiero hacer este pedido:\n\n' + lines + '\n\nTotal: ' + money(total()) + (pocas ? '' : ' (sin domicilio)') + '\n\nMi nombre: ' + campo('nombre') + '\n' + (pocas ? 'Lo recojo en el local' : 'Dirección / barrio: ' + campo('direccion')) + '\nPago: ' + (campo('pago') || C.pagos || 'efectivo o transferencia') + (campo('nota') ? '\nNota: ' + campo('nota') : '')));
   guardar(ULT, cart); recuerda();
   co.target = '_blank'; co.rel = 'noopener';
   track('whatsapp_click', { origen: 'carrito', valor: total(), unidades: count() });
@@ -237,6 +240,7 @@ if (co) co.addEventListener('click', function(e){
 $$('[data-abre]').forEach(function(b){
   var fijo = function(v){ b.classList.toggle('abierta', v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); };
   b.addEventListener('click', function(){ var v = !b.classList.contains('abierta'); fijo(v); track('ver_relleno'); });
+  if (b.closest('.menu-grid') && $('[data-sabores]')) return;   // en la portada se abren más abajo, al ritmo del scroll
   if (reduce || !('IntersectionObserver' in window)){ fijo(true); return; }
   var io = new IntersectionObserver(function(es){
     if (!es[0].isIntersecting) return;
@@ -244,20 +248,9 @@ $$('[data-abre]').forEach(function(b){
   }, { threshold: 0.6 });
   io.observe(b);
 });
+$$('[data-reservar]').forEach(function(a){ a.addEventListener('click', function(){ track('clic_reservar', { origen: a.getAttribute('data-reservar') }); }); });
 paint();
 window.addEventListener('storage', function(e){ if (e.key === KEY){ try { cart = JSON.parse(e.newValue || '{}') || {}; } catch (er) {} paint(); } });
-
-/* ---------- formulario de pedidos grandes: arma el mensaje de WhatsApp ---------- */
-var fg = $('#form-grande');
-if (fg) fg.elements.fecha.min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
-if (fg) fg.addEventListener('submit', function(e){
-  e.preventDefault();
-  var d = new FormData(fg);
-  var txt = hola('Quiero cotizar un pedido grande.\n\nNombre: ' + (d.get('nombre') || '') + '\nFecha: ' + (d.get('fecha') || '') + '\nCantidad aproximada: ' + (d.get('cantidad') || ''));
-  track('whatsapp_click', { origen: 'form_pedido_grande' });
-  track('formulario_enviado', { tipo: 'pedido_grande' });
-  window.open(waUrl(txt), '_blank', 'noopener');
-});
 
 /* ---------- cuántas empanadas por persona ---------- */
 var calc = $('#calc');
@@ -294,8 +287,13 @@ $$('[data-compartir]').forEach(function(b){
 /* ---------- navegación ---------- */
 var nav = $('#nav'), burger = $('#burger'), links = $('#nav-links'), mbar = $('#mbar');
 var viajeEl = $('#viaje');
+var yAntes = 0, vistos = {};
 function onScroll(){
   var y = window.scrollY;
+  // el encabezado se esconde al bajar y vuelve al subir
+  if (nav && !viajeEl && Math.abs(y - yAntes) > 6){ nav.classList.toggle('arriba', y > yAntes && y > 420 && !html.classList.contains('menu-open')); yAntes = y; }
+  var pr = (y + innerHeight) / html.scrollHeight;
+  [50, 90].forEach(function(n){ if (y > 60 && pr * 100 >= n && !vistos[n]){ vistos[n] = 1; track('scroll_' + n); } });
   var vEnd = viajeEl ? viajeEl.offsetTop + viajeEl.offsetHeight - window.innerHeight : 0;
   if (nav) nav.classList.toggle('solid', (viajeEl ? y > vEnd : y > 30) && !html.classList.contains('menu-open'));
   if (mbar) mbar.classList.toggle('show', viajeEl ? y > vEnd + 40 : y > 280);
@@ -309,6 +307,45 @@ if (burger) burger.addEventListener('click', function(){
   if (open && nav) nav.classList.remove('solid'); else onScroll();
 });
 if (links) $$('a', links).forEach(function(a){ a.addEventListener('click', function(){ if (links.classList.contains('open')) burger.click(); }); });
+
+if (nav) nav.addEventListener('focusin', function(){ nav.classList.remove('arriba'); });
+
+/* ---------- movimiento atado al scroll: el plato gira, cada sabor se abre y la banda del viaje se agranda ---------- */
+(function(){
+  if (reduce) return;
+  var plato = $('.plato'), sab = $('[data-sabores]'), banda = $('[data-banda]');
+  if (!plato && !sab && !banda) return;
+  var arts = sab ? $$('[data-sabor]', sab) : [], vh = 0, topS = 0, topB = 0, altoS = 0, pedido = 0, giro = 0;
+  var lim = function(n){ return n < 0 ? 0 : n > 1 ? 1 : n; };
+  if (sab) sab.classList.add('viva');
+  if (banda) banda.classList.add('viva');
+  function pon(el, k, v){ v = v.toFixed(3); if (el['_' + k] !== v){ el['_' + k] = v; el.style.setProperty(k, v); } }
+  function mide(){
+    vh = arts[0] ? arts[0].offsetHeight : innerHeight;
+    if (sab){ topS = sab.getBoundingClientRect().top + scrollY; altoS = arts[1] ? parseFloat(getComputedStyle(arts[1]).marginTop) : 0; }
+    if (banda) topB = banda.getBoundingClientRect().top + scrollY;
+    pide();
+  }
+  function pinta(){
+    pedido = 0; var y = scrollY;
+    if (plato && giro && y < innerHeight * 1.2) plato.style.setProperty('--g', (y * .045).toFixed(2) + 'deg');
+    arts.forEach(function(a, i){
+      var t = topS + i * (vh + altoS) - y;                         // 0 = el aviso llena la pantalla
+      pon(a, '--p', lim((vh * .3 - t) / (vh * .62)));
+      if (arts[i + 1]) pon(a, '--q', lim((-t - altoS) / vh));      // cuánto lo tapa el siguiente
+    });
+    if (banda) pon(banda, '--p', lim((innerHeight - (topB - y)) / (innerHeight * .95)));
+  }
+  function pide(){ if (!pedido) pedido = requestAnimationFrame(pinta); }
+  addEventListener('scroll', pide, { passive: true }); addEventListener('resize', mide); addEventListener('load', mide);
+  if ('ResizeObserver' in window) new ResizeObserver(mide).observe(document.body);
+  mide();
+  if (plato) addEventListener('load', function(){                  // después de cargar, para no competir con la foto principal
+    plato.onload = function(){ (plato.decode ? plato.decode() : Promise.resolve()).then(function(){ plato.hidden = false; giro = 1; pinta(); requestAnimationFrame(function(){ requestAnimationFrame(function(){ plato.classList.add('gira'); }); }); }).catch(function(){}); };
+    plato.src = plato.getAttribute(innerWidth * Math.min(devicePixelRatio, 2) > 900 ? 'data-src' : 'data-chica');
+  });
+})();
+addEventListener('error', function(e){ if (e.filename && e.filename.indexOf(location.host) > 0) track('error_js'); });
 
 /* ---------- entrada orquestada del héroe ---------- */
 function ready(){ requestAnimationFrame(function(){ html.classList.add('loaded'); }); }
@@ -327,5 +364,6 @@ if (!window.VIAJE_LIBS && !reduce && matchMedia('(hover:hover) and (pointer:fine
 }
 
 $$('[data-year]').forEach(function(e){ e.textContent = new Date().getFullYear(); });
-window.SAB = { track: track, add: add, open: openCart };
+window.SAB = { track: track, add: add, open: openCart, waUrl: waUrl, hola: hola, money: money, productos: P, carrito: function(){ return cart; },
+  cerrarPedido: function(){ guardar(ULT, cart); cart = {}; save(); paint(); } };
 })();

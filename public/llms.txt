@@ -6,6 +6,7 @@
 - Horario: de lunes a sábado, de 3:00 p.m. a 10:00 p.m. Cerramos el 25 de diciembre y el 1 de enero.
 - WhatsApp: +573245026518
 - Domicilios: el norte de Bogotá (Suba y Usaquén)
+- Pedido mínimo a domicilio: 10 unidades
 - Pagos: efectivo, Nequi, transferencia o llave
 - Se puede comer en el local o pedir para llevar. El ají va incluido.
 
@@ -19,5 +20,6 @@
 
 - [El local](https://sabrositas-de-mi-tierra.pages.dev/empanadas-villa-del-prado/)
 - [Domicilios](https://sabrositas-de-mi-tierra.pages.dev/domicilios/)
+- [Reservar un pedido para un día y una hora](https://sabrositas-de-mi-tierra.pages.dev/reservar/)
 - [Pedidos grandes y calculadora](https://sabrositas-de-mi-tierra.pages.dev/pedidos-grandes/)
 - [Preguntas](https://sabrositas-de-mi-tierra.pages.dev/preguntas/)

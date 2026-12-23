@@ -37,6 +37,15 @@
       "cierra": "22:00"
     }
   ],
+  "reservas": {
+    "local": {"desde": "15:00", "hasta": "21:30"},
+    "evento": {"desde": "12:00", "hasta": "22:00"},
+    "cada_min": 30,
+    "dias": 45,
+    "max_unidades": 500,
+    "min_domicilio": 10,
+    "guardar_dias": 60
+  },
   "fechas_cerradas": ["2026-12-25", "2027-01-01"],
   "mapa": {
     "place_id": "ChIJC3cw0u-FP44RgbGe8Gwll38",

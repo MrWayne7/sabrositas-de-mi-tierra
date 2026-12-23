@@ -26,6 +26,8 @@ CIUDAD = D.get("ciudad", "").strip()
 EN_CIUDAD = (" en " + CIUDAD) if CIUDAD else ""
 HOY = datetime.date.today().isoformat()
 PRODS = D["productos"]
+RES = D["reservas"]
+MIN_DOM = RES["min_domicilio"]          # unidades, entre empanadas y arepas
 for _q in PRODS:                      # un solo precio para todo, salvo que el producto traiga el suyo
     _q.setdefault("precio", D["precio_pagina"])
 PID = {p["id"]: p for p in PRODS}
@@ -69,7 +71,7 @@ LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6a28 28 0 0 1 
         '<path d="M22 6a28 28 0 0 1 0 52" fill="none" stroke="#A85B12" stroke-width="2.5"/><circle cx="31" cy="23" r="2.4" fill="#A85B12"/><circle cx="33" cy="36" r="2" fill="#A85B12"/><circle cx="28" cy="45" r="1.7" fill="#A85B12"/></svg>')
 FAVICON_SVG = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z' fill='%23E0932C'/%3E%3C/svg%3E")
 
-NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"),
+NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"), ("/reservar/", "Reservar", "reservar"),
        ("/preguntas/", "Preguntas", "preguntas"), ("/3d/", "Viaje 3D", "3d")]
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
@@ -194,7 +196,7 @@ def foot_html():
         {"".join(datos)}
       </div>
       <div><h2>Menú</h2><ul>{menu}<li><a href="/#menu">Ver todo el menú</a></li></ul></div>
-      <div><h2>Pedidos</h2><ul><li><a href="/domicilios/">Domicilios</a></li><li><a href="/pedidos-grandes/">Pedidos grandes y eventos</a></li><li><a href="/empanadas-villa-del-prado/">El local en Villa del Prado</a></li><li><a href="/preguntas/">Preguntas frecuentes</a></li><li><a href="/3d/">Viaje 3D: del maíz a tu mano</a></li></ul></div>
+      <div><h2>Pedidos</h2><ul><li><a href="/reservar/">Reservar un pedido</a></li><li><a href="/domicilios/">Domicilios</a></li><li><a href="/pedidos-grandes/">Pedidos grandes y eventos</a></li><li><a href="/empanadas-villa-del-prado/">El local en Villa del Prado</a></li><li><a href="/preguntas/">Preguntas frecuentes</a></li><li><a href="/3d/">Viaje 3D: del maíz a tu mano</a></li></ul></div>
       <div><h2>Contacto</h2><ul>{"".join(contacto)}</ul></div>
     </div>
     <div class="foot-bottom"><span>© <span data-year>{datetime.date.today().year}</span> {e(NEG)}{sello}</span><a href="/privacidad/">Privacidad y datos personales</a></div>
@@ -203,7 +205,7 @@ def foot_html():
 
 def chrome_tail(pagina_nombre):
     cfg = {
-        "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/", "horario": D.get("horario") or [], "cerradas": D.get("fechas_cerradas") or [],
+        "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/", "minDomicilio": MIN_DOM, "horario": D.get("horario") or [], "cerradas": D.get("fechas_cerradas") or [],
         "lenis": "/js/lenis.min.js", "analitica": {k: v for k, v in D.get("analitica", {}).items() if k != "cloudflare_token"},
         "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": asset(img("t-" + p["id"] + ".webp"))} for p in PRODS},
     }
@@ -226,8 +228,10 @@ def chrome_tail(pagina_nombre):
     <div class="foot2">
       <p class="estado" data-estado hidden></p>
       <div class="tot"><b>Total</b><span class="n" id="cart-total">$0</span></div>
+      <p class="note" id="cart-min" hidden><b>A domicilio son mínimo {MIN_DOM}.</b> Con menos, recoges en el local.</p>
       <p class="note">Sin domicilio: te confirmamos ese valor por WhatsApp según tu zona.</p>
       <a class="btn btn-wa" id="checkout" href="https://wa.me/{WA}">{I["wa"]}<span>Enviar pedido por WhatsApp</span></a>
+      <a class="link para-luego" href="/reservar/" data-reservar="carrito">Reservar para otro día u otra hora</a>
     </div>
   </aside>
 </div>
@@ -276,6 +280,7 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
 {head_extra}
 {schemas}
 {BEACON}
+{VT}
 </head>
 <body class="{body_cls}">
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -299,13 +304,24 @@ _tok = (D.get("analitica") or {}).get("cloudflare_token")
 # Clarity sí usa cookies: lo carga site.js cuando la persona acepta.
 BEACON = ("<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='" + json.dumps({"token": _tok}) + "'></script><!-- End Cloudflare Web Analytics -->") if _tok else ""
 
+# Al cambiar de página, el dibujo del menú viaja hasta la página del producto, y al volver regresa a su sitio.
+VT = """<script>(function(){var h=document.documentElement;h.classList.add('js');
+/* ?movimiento=1 muestra las animaciones aunque el equipo pida reducirlas; dura lo que dure la pestaña */
+try{if(/[?&]movimiento=1/.test(location.search))sessionStorage.setItem('mov','1');if(sessionStorage.getItem('mov'))h.classList.add('mov')}catch(e){}
+if(!('onpagereveal' in window))return;
+var ids=%s;function pone(u){var i=ids.indexOf(new URL(u,location.href).pathname.split('/')[1]);if(i<0)return;var e=document.querySelector('.prod .f-'+ids[i]+' .pieza');if(e){e.style.viewTransitionName='pieza';return e}}
+addEventListener('pageswap',function(e){if(e.viewTransition&&e.activation&&!document.querySelector('.pd-img .pieza'))pone(e.activation.entry.url)});
+addEventListener('pagereveal',function(e){var a=window.navigation&&navigation.activation;if(!e.viewTransition||!a)return;
+if(a.navigationType==='traverse'&&a.from&&a.entry.index<a.from.index&&e.viewTransition.types)e.viewTransition.types.add('atras');
+if(!document.querySelector('.pd-img .pieza')&&a.from&&a.from.url){var p=pone(a.from.url);if(p)e.viewTransition.finished.then(function(){p.style.viewTransitionName=''})}})})();</script>""" % json.dumps([p["id"] for p in PRODS])
+
 PAGES = []
 GSC = ('<meta name="google-site-verification" content="' + e(D["google_verificacion"]) + '">\n') if D.get("google_verificacion") else ""
 CORTA = NEG.split(" ")[0]
 def titulo(t):
     """Nombre completo si cabe: hay otra marca grande que se llama Sabrositas."""
     return t + " | " + (NEG if len(t) + len(NEG) + 3 <= 68 else CORTA)
-FRASE = {"portada": "principal", "el local": "del local", "viaje 3D": "del viaje 3D", "404": "de error"}
+FRASE = {"portada": "principal", "el local": "del local", "reservar": "de reservas", "viaje 3D": "del viaje 3D", "404": "de error"}
 for _p in PRODS:
     FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
 
@@ -314,10 +330,10 @@ def fuentes(nombre, chica, grande, sizes):
     a, b = asset(img(nombre + "-" + str(chica) + ".webp")), asset(img(nombre + ".webp"))
     return 'src="' + b + '" srcset="' + a + " " + str(chica) + "w, " + b + " " + str(grande) + 'w" sizes="' + sizes + '"'
 
-def pieza(p, eager=False, alt=""):
+def pieza(p, eager=False, alt="", sizes="(max-width:760px) 82vw, 380px"):
     """Tres capas transparentes: la empanada o la arepa se parte y deja ver el relleno."""
     lz = "" if eager else ' loading="lazy" decoding="async"'
-    capas = "".join('<img class="capa k' + str(i) + '" ' + fuentes("l" + str(i) + "-" + p["id"], 400, 800, "(max-width:760px) 82vw, 380px") + ' alt="" width="800" height="600"' + lz + ">" for i in range(3))
+    capas = "".join('<img class="capa k' + str(i) + '" ' + fuentes("l" + str(i) + "-" + p["id"], 400, 800, sizes) + ' alt="" width="800" height="600"' + lz + ">" for i in range(3))
     rol = ' role="img" aria-label="' + e(alt) + '"' if alt else ""
     return '<span class="pieza" data-pieza' + rol + ">" + capas + "</span>"
 
@@ -374,7 +390,7 @@ def preguntas():
     zona = D.get("zona_entrega") or ""
     q = []
     q.append(("¿Hacen domicilios?", ["Sí. Haces tu pedido por WhatsApp y te lo llevamos" + (" en " + e(zona) if zona else " en nuestra zona de cobertura") + ". "
-              + ("El domicilio cuesta " + e(D["costo_domicilio"]) + "." if D.get("costo_domicilio") else "Te confirmamos el valor del domicilio según tu dirección.")
+              + ("El domicilio cuesta " + e(D["costo_domicilio"]) + "." if D.get("costo_domicilio") else "Te confirmamos el valor del domicilio según tu dirección.") + " El pedido mínimo a domicilio es de " + str(MIN_DOM) + ", entre empanadas y arepas."
               + ' Más detalles en <a href="/domicilios/">domicilios</a>.']))
     if D.get("horario_texto"):
         q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"] + " " + cierres()).rstrip()]))
@@ -387,6 +403,7 @@ def preguntas():
     q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
     q.append(("¿Cuánto se demora el pedido?", ["Depende de la cantidad y de tu zona. Al recibir tu mensaje te decimos el tiempo estimado de entrega."]))
     q.append(("¿Hacen pedidos grandes para eventos?", ['Sí, para reuniones, cumpleaños, oficinas y eventos. Escríbenos con tiempo desde <a href="/pedidos-grandes/">pedidos grandes</a> para confirmar disponibilidad.']))
+    q.append(("¿Puedo reservar un pedido para otro día?", ['Sí. En <a href="/reservar/">reservar</a> escoges el día, la hora y si lo recoges o te lo llevamos. Queda confirmado cuando te respondemos por WhatsApp.']))
     q.append(("¿Cuántas empanadas calculo por persona?", ["Para picar, " + str(PICAR) + " por persona. Si son la comida, " + str(COMIDA) + '. Haz la cuenta en <a href="/pedidos-grandes/#calculadora">la calculadora</a>.']))
     q.append(("¿Cuánto cuesta una empanada?", ["Por la página todo cuesta " + money(D["precio_pagina"]) + " la unidad, empanadas y arepas, sin contar el domicilio."]))
     q.append(("¿Puedo combinar sabores en un mismo pedido?", ["Claro. Agrega lo que quieras al pedido desde el menú: empanadas de carne, de pollo y arepas, en las cantidades que necesites."]))
@@ -397,6 +414,21 @@ def faq_ld(items):
     strip = lambda s: re.sub("<[^>]+>", "", s)
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": html.unescape(strip(" ".join(a)))}} for q, a in items]}
+
+def sabores():
+    """Un aviso de pantalla completa por sabor. Se montan uno sobre otro y se abren al bajar; al subir se cierran (site.js pone --p)."""
+    palabra = {"empanada-papa-carne": "Carne", "empanada-papa-pollo": "Pollo", "arepa-maiz-queso": "Queso"}
+    out = ""
+    for p in PRODS:
+        lleva = "".join('<li style="--i:' + str(i) + '">' + e(x) + "</li>" for i, x in enumerate(p["ingredientes"]))
+        out += f'''<article class="sabor f-{p["id"]}" data-sabor>
+    <div class="s-in"><span class="s-palabra" aria-hidden="true">{palabra.get(p["id"], p["corto"].split()[-1])}</span>
+      <div class="s-dib">{pieza(p, sizes="(max-width:760px) 100vw, 800px")}</div>
+      <div class="s-pie"><div><h3>{e(p["nombre"])}</h3><ul>{lleva}</ul></div>
+        <button class="btn s-add" type="button" data-add="{p["id"]}" aria-label="Agregar {e(p["nombre"])} al pedido">{I["plus"]}<span>Agregar por {money(p["precio"])}</span></button></div></div>
+  </article>
+  '''
+    return '<section class="sabores" data-sabores aria-labelledby="sab-h"><h2 class="sr" id="sab-h">Qué lleva cada una</h2>' + out + "</section>"
 
 # ================================================================ páginas
 def build_home():
@@ -431,12 +463,12 @@ def build_home():
     elif D.get("google_resenas") and not visita:
         revs = '<section class="sec" style="padding-top:0"><div class="wrap"><div class="sec-head"><h2>¿Ya las probaste?</h2><p>Tu reseña nos ayuda a que más vecinos nos encuentren.</p></div><a class="btn btn-ghost" href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></div></section>'
     body = f'''<section class="hero con-foto" aria-labelledby="h1">
-  <picture class="hero-foto"><source media="(min-width:1101px)" srcset="{asset(img("foto-mixto-ancha-1440.webp"))} 1440w, {asset(img("foto-mixto-ancha.webp"))} 2048w" sizes="100vw" width="2048" height="1152"><img src="{asset(img("foto-mixto.webp"))}" alt="Empanadas de maíz y arepas de Sabrositas en un plato oscuro, con una arepa partida que muestra el queso y el bocadillo" width="900" height="900" fetchpriority="high"></picture>
+  <div class="hero-foto"><picture><source media="(min-width:1101px)" srcset="{asset(img("foto-mixto-ancha-1440.webp"))} 1440w, {asset(img("foto-mixto-ancha.webp"))} 2048w" sizes="100vw" width="2048" height="1152"><img src="{asset(img("foto-mixto.webp"))}" alt="Empanadas de maíz y arepas de Sabrositas en un plato oscuro, con una arepa partida que muestra el queso y el bocadillo" width="900" height="900" fetchpriority="high"></picture><img class="plato" data-src="{asset(img("plato.webp"))}" data-chica="{asset(img("plato-720.webp"))}" alt="" width="980" height="980" hidden></div>
   <div class="wrap hero-grid">
     <div>
       <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
       <p class="lede">Papa con carne, papa con pollo y arepa de maíz con queso y bocadillo. Receta de familia, masa de maíz y entrega en tu zona.</p>
-      <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="#menu">Ver el menú</a></div>
+      <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="/reservar/" data-reservar="hero">Reservar para después</a></div>
       <ul class="hero-facts"><li class="estado" data-estado hidden></li>{facts_html}</ul>
     </div>
     <a class="precio-sello" href="#menu"><small>Todo a</small>{money(D["precio_pagina"])}</a>
@@ -448,33 +480,32 @@ def build_home():
     <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores y el ají va incluido.</p></div>
     {menu_grid("h3", lazy=False)}
     {rapidos()}
-    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos del menú. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
+    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos del menú. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio. A domicilio, mínimo {MIN_DOM}.</p>
   </div>
 </section>
+
+{sabores()}
 
 <section class="sec oscuro" aria-labelledby="dentro-h">
   <div class="wrap dentro">
     {foto_arepa()}
-    <div><h2 id="dentro-h">Pártela y mira</h2>
-      <p>Así es nuestra arepa: dorada por fuera, blanca y suave por dentro, con el queso derretido y el bocadillo en el centro. Toca la foto para verla entera o partida.</p>
+    <div><h2 id="dentro-h">Y así se ve de verdad</h2>
+      <p>Una arepa recién partida: dorada por fuera, blanca y suave por dentro, con el queso derretido y el bocadillo en el centro. Toca la foto para verla entera o partida.</p>
       <div class="hero-actions"><button class="btn btn-aji" type="button" data-add="arepa-maiz-queso">{I["plus"]}<span>Agregar arepa</span></button><span class="price">{money(PID["arepa-maiz-queso"]["precio"])}<small>c/u</small></span></div></div>
   </div>
 </section>
 
-<section class="sec papel" style="padding-block:clamp(36px,5vw,56px)">
-  <div class="wrap">
-    <a class="viaje-inv" href="/3d/">
-      <img src="{img("t-viaje.webp")}" alt="" width="300" height="300" loading="lazy">
-      <div><h2>Del maíz a tu mano</h2><p>Mira en 3D cómo se hace una empanada: de la mazorca a la masa, del relleno a la paila. Con sonido de cocina.</p></div>
-      <span class="go" aria-hidden="true">{I["arrow"]}</span>
-    </a>
-  </div>
+<section class="banda" data-banda aria-labelledby="viaje-h">
+  <a href="/3d/">
+    <span class="marco"><img src="{asset(img("viaje-paila.webp"))}" srcset="{asset(img("viaje-paila-900.webp"))} 900w, {asset(img("viaje-paila.webp"))} 1600w" sizes="100vw" alt="Empanada friéndose en la paila, escena del viaje 3D" width="1600" height="1000" loading="lazy" decoding="async"></span>
+    <span class="wrap banda-t"><span class="t" id="viaje-h" role="heading" aria-level="2">Del maíz a tu mano</span><span class="d">Baja por la mazorca, la masa y la paila en 3D, con sonido de cocina.</span><span class="btn btn-aji">Empezar el viaje</span></span>
+  </a>
 </section>
 
 <section class="sec" aria-labelledby="como-h">
   <div class="wrap">
     <div class="sec-head"><h2 id="como-h">Así pides</h2><p>Sin apps ni comisiones: directo con nosotros.</p></div>
-    <ol class="steps">
+    <ol class="steps linea">
       <li><h3>Arma tu pedido</h3><p>Agrega empanadas y arepas desde el menú. El pedido se guarda mientras navegas.</p></li>
       <li><h3>Envíalo por WhatsApp</h3><p>Pon tu nombre, tu dirección y cómo pagas. Se abre WhatsApp con todo escrito y solo tocas enviar.</p></li>
       <li><h3>Recíbelo calientico</h3><p>Lo freímos al momento y te confirmamos el tiempo de entrega y el total.</p></li>
@@ -484,6 +515,7 @@ def build_home():
 
 <section class="sec papel" aria-label="Más formas de pedir" style="padding-block:clamp(40px,6vw,72px)">
   <div class="wrap duo">
+    <a class="tile t0" href="/reservar/" data-reservar="portada"><h3>Aparta tu pedido</h3><p>Escoge el día y la hora. Lo recoges recién frito en el local o te lo llevamos.</p><span class="link">Reservar un pedido</span></a>
     <a class="tile t1" href="/pedidos-grandes/"><h3>Pedidos grandes y eventos</h3><p>Cumpleaños, reuniones, oficinas. Te cotizamos por cantidad y coordinamos la hora de entrega.</p><span class="link">Cotizar un pedido grande</span></a>
     <a class="tile t2" href="/domicilios/"><h3>Domicilios{e(EN_CIUDAD)}</h3><p>Zona de cobertura, horario, formas de pago y cómo funciona la entrega.</p><span class="link">Ver zona de entrega</span></a>
   </div>
@@ -569,6 +601,7 @@ def build_domicilios():
     info.append("<div><b>Zona</b><span>" + (e(zona[0].upper() + zona[1:]) if zona else "Escríbenos tu dirección y te confirmamos si llegamos.") + "</span></div>")
     info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"][0].upper() + D["horario_texto"][1:] + " " + cierres()).rstrip() if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
     info.append("<div><b>Domicilio</b><span>" + (e(D["costo_domicilio"]) if D.get("costo_domicilio") else "El valor depende de tu zona; te lo decimos antes de despachar.") + "</span></div>")
+    info.append("<div><b>Pedido mínimo</b><span>" + str(MIN_DOM) + ", entre empanadas y arepas. Para recoger no hay mínimo.</span></div>")
     info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
     if maps_url() and D.get("direccion"):
         info.append('<div><b>El local</b><span>' + e(D["direccion"]) + '. <a href="' + e(maps_url(True)) + '" data-mapa="domicilios" rel="noopener" target="_blank">Cómo llegar</a></span></div>')
@@ -639,7 +672,7 @@ def build_local():
     items = [
         ("¿Dónde queda el local?", ["En la " + e(D["direccion"][0].lower() + D["direccion"][1:]) + ", localidad de Suba, a pocas cuadras de la calle 170 y de la Autopista Norte."]),
         ("¿A qué hora abren?", ["Atendemos " + e(hora + " " + cierres()).rstrip()]),
-        ("¿Puedo recoger mi pedido?", ["Sí. Escríbenos por WhatsApp antes de salir y te decimos a qué hora está listo."]),
+        ("¿Puedo recoger mi pedido?", ["Sí. <a href=\"/reservar/\">Resérvalo</a> para la hora en que pasas, o escríbenos por WhatsApp antes de salir."]),
         ("¿Cómo puedo pagar?", ["Con " + e(D["pagos"]) + "."]),
     ]
     info = [("Dirección", e(D["direccion"]) + ", " + e(CIUDAD)), ("Horario", e(hora[0].upper() + hora[1:] + " " + cierres()).rstrip()), ("Para comer", "En el local o para llevar, con ají incluido."), ("Pago", e(D["pagos"][0].upper() + D["pagos"][1:]) + ".")]
@@ -688,15 +721,13 @@ def build_grandes():
 </section>
 <section class="sec" style="padding-top:clamp(28px,4vw,48px)">
   <div class="wrap pd" style="align-items:start">
-    <form class="form" id="form-grande" aria-labelledby="fg-h">
-      <h2 id="fg-h" style="font-size:var(--fs-2)">Cotiza en 3 datos</h2>
-      <label>Tu nombre<input name="nombre" autocomplete="name" required></label>
-      <label>¿Para qué fecha?<input name="fecha" type="date" required></label>
-      <label>Cantidad aproximada
-        <select name="cantidad" required><option value="">Elige una opción</option><option>1 a 2 docenas</option><option>3 a 5 docenas</option><option>6 a 10 docenas</option><option>Más de 10 docenas</option></select></label>
-      <button class="btn btn-wa" type="submit">{I["wa"]}<span>Enviar por WhatsApp</span></button>
-      <p class="fine">Se abre WhatsApp con estos datos. No guardamos nada en la página. <a href="/privacidad/">Privacidad</a>.</p>
-    </form>
+    <div class="form aparta">
+      <h2 style="font-size:var(--fs-2)">Aparta tu fecha</h2>
+      <p>Di cuántas quieres, el día, la hora y la dirección. Ves el total al instante y te confirmamos por WhatsApp.</p>
+      <a class="btn btn-aji" href="/reservar/#evento" data-reservar="grandes">Reservar para un evento</a>
+      {wa_btn("Preguntar por WhatsApp", "Quiero cotizar un pedido grande.", "grandes")}
+      <p class="fine">Entregamos pedidos grandes de lunes a sábado, de {h12(RES["evento"]["desde"])} a {h12(RES["evento"]["hasta"])}</p>
+    </div>
     <div class="prose">
       <h2 style="margin-top:0">Qué puedes pedir</h2>
       <ul>{"".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)}</ul>
@@ -714,8 +745,86 @@ def build_grandes():
 {calculadora()}
 {cta_final("¿Prefieres hablarlo directo?", "Escríbenos y cuadramos cantidades, sabores y hora.", "Quiero cotizar un pedido grande.", "cta_final_grandes")}'''
     page("/pedidos-grandes/", titulo("Empanadas para eventos en " + CIUDAD + ", por docenas"),
-         "Calcula cuántas empanadas por persona necesitas y cuánto cuestan. Por docenas para cumpleaños, oficinas y reuniones en el norte de " + CIUDAD + ". Cotiza por WhatsApp.",
+         "Calcula cuántas empanadas por persona necesitas y cuánto cuestan. Por docenas para cumpleaños, oficinas y reuniones en el norte de " + CIUDAD + ". Reserva la fecha en línea.",
          body, active="grandes", schema=[crumbs_ld([("/", "Inicio"), ("/pedidos-grandes/", "Pedidos grandes")])], pagina="pedidos grandes")
+
+def h12(t):
+    h, m = t.split(":")
+    return str(int(h) % 12 or 12) + ":" + m + (" a.m." if int(h) < 12 else " p.m.")
+
+DIAS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+def reglas():
+    """Las mismas reglas para el formulario y para el servidor."""
+    return {"modos": {"recoger": RES["local"], "domicilio": RES["local"], "evento": RES["evento"]}, "cada_min": RES["cada_min"], "min_domicilio": MIN_DOM, "dias": RES["dias"], "max_unidades": RES["max_unidades"],
+            "dias_semana": [i for i, n in enumerate(DIAS_EN) if any(n in h["dias"] for h in D["horario"])], "cerradas": D.get("fechas_cerradas") or []}
+
+def build_reservar():
+    path = "/reservar/"
+    filas = "".join(f'''<div class="r-prod"><img src="{asset(img("t-" + p["id"] + ".webp"))}" alt="" width="64" height="64"><div><b>{e(p["nombre"])}</b><span>{money(p["precio"])} c/u</span></div>
+          <div class="qty"><button type="button" data-r="-1" aria-label="Quitar {e(p["nombre"])}">−</button><input name="n-{p["id"]}" data-id="{p["id"]}" type="number" inputmode="numeric" min="0" max="{RES["max_unidades"]}" value="0" aria-label="Cantidad de {e(p["nombre"])}"><button type="button" data-r="1" aria-label="Agregar {e(p["nombre"])}">+</button></div></div>''' for p in PRODS)
+    modos = "".join(f'''<label class="op"><input type="radio" name="modo" value="{v}"{" checked" if v == "recoger" else ""}><span><b>{t}</b>{d}</span></label>''' for v, t, d in (
+        ("recoger", "Paso por el local", "Para llevar o comer ahí"), ("domicilio", "A domicilio", "Suba y Usaquén, mínimo " + str(MIN_DOM)), ("evento", "Para un evento", "Desde las " + h12(RES["evento"]["desde"]))))
+    items = [
+        ("¿Cuándo queda confirmada mi reserva?", ["Cuando te respondemos por WhatsApp. Mientras tanto queda como solicitada."]),
+        ("¿Puedo reservar una mesa?", ["Aquí reservas el pedido, no la mesa. Si vienes con un grupo, cuéntanos en la nota cuántos son y te decimos cómo está el local."]),
+        ("¿Tengo que pagar para reservar?", ["En esta página no se paga nada. Puedes pagar con " + e(D["pagos"]) + "."]),
+        ("¿Y si cambio de planes?", ["Escríbenos por WhatsApp con tu nombre y la hora que habías pedido."]),
+    ]
+    body = f'''<section class="page-hero r-hero">
+  <div class="wrap">
+    {crumbs_html([("/", "Inicio"), (path, "Reservar")])}
+    <h1>Reserva tu pedido</h1>
+    <p class="lede">Escoge el día y la hora, y las freímos para ese momento.</p>
+  </div>
+</section>
+<section class="sec r-sec">
+  <div class="wrap r-grid">
+    <form class="r-form" id="reserva" data-clarity-mask="true" novalidate>
+      <fieldset id="r-que"><legend>¿Qué quieres?</legend>
+        {filas}
+        <div class="r-atajos"><span>Surtidas:</span><button type="button" data-surtido="4">12</button><button type="button" data-surtido="8">24</button><button type="button" data-surtido="16">48</button><button type="button" data-surtido="32">96</button></div>
+      </fieldset>
+      <fieldset id="r-cuando"><legend>¿Cómo y cuándo?</legend>
+        <div class="r-modos">{modos}</div>
+        <div class="r-dias" id="r-dias" role="radiogroup" aria-label="Día"></div>
+        <div class="r-horas" id="r-horas" role="radiogroup" aria-label="Hora"></div>
+      </fieldset>
+      <fieldset id="r-quien"><legend>¿A nombre de quién?</legend>
+        <label>Tu nombre<input name="nombre" autocomplete="name" maxlength="60"></label>
+        <label>Tu WhatsApp<input name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="300 000 0000"></label>
+        <div class="r-dir" id="r-dir"><div><label>Dirección y barrio<input name="direccion" autocomplete="street-address" maxlength="140"></label></div></div>
+        <label>Nota (opcional)<input name="nota" maxlength="200" placeholder="Cuántos son, portería, algo especial"></label>
+        <label class="r-trampa" aria-hidden="true">Página<input name="pagina" tabindex="-1" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" name="acepta"><span>Autorizo que usen estos datos para atender mi reserva. <a href="/privacidad/">Privacidad</a></span></label>
+      </fieldset>
+      <p class="r-error" id="r-error" role="alert"></p>
+      <button class="btn btn-aji" type="submit" id="r-enviar"><span>Pedir la reserva</span></button>
+      <noscript><p>Para reservar, escríbenos por <a href="https://wa.me/{WA}">WhatsApp</a>.</p></noscript>
+    </form>
+    <aside class="r-lado"><div class="comanda" id="comanda" data-clarity-mask="true" tabindex="-1" aria-live="polite">
+      <p class="c-neg">{e(NEG)}</p>
+      <p class="c-est" id="c-est">Tu reserva</p>
+      <p class="c-cuando" id="c-cuando">Escoge día y hora</p>
+      <ul id="c-items"></ul>
+      <p class="c-tot"><span>Total</span><b id="c-total">$0</b></p>
+      <p class="c-nota" id="c-nota">Te confirmamos el total y el pago por WhatsApp.</p>
+      <div class="c-acc" id="c-acc" hidden></div>
+    </div></aside>
+  </div>
+</section>
+<section class="sec papel" aria-labelledby="rf-h"><div class="wrap"><div class="sec-head"><h2 id="rf-h">Antes de reservar</h2></div>{faq_html(items)}</div></section>'''
+    page(path, titulo("Reserva empanadas para el día que quieras"),
+         "Reserva empanadas y arepas para un día y una hora. Recógelas recién fritas en Villa del Prado, pídelas a domicilio o apártalas para un evento en el norte de " + CIUDAD + ".",
+         body, active="reservar", schema=[crumbs_ld([("/", "Inicio"), (path, "Reservar")])], pagina="reservar",
+         tail_extra="<script>window.SAB_RES=" + json.dumps(reglas()) + ';</script>\n<script src="' + asset("/js/reservar.js") + '" defer></script>', body_cls="p-reservar")
+
+def build_servidor():
+    """Funciones de Cloudflare: guardan la reserva y alimentan /panel/. No son archivos públicos."""
+    shutil.copytree(os.path.join(SRC, "servidor"), os.path.join(OUT, "functions"), ignore=shutil.ignore_patterns("*.sql", ".*"), dirs_exist_ok=True)
+    n = dict(reglas(), guardar_dias=RES["guardar_dias"], precios={p["id"]: p["precio"] for p in PRODS}, nombres={p["id"]: p["nombre"] for p in PRODS})
+    open(os.path.join(OUT, "functions", "_negocio.js"), "w", encoding="utf-8").write("export const N = " + json.dumps(n, ensure_ascii=False) + ";\n")
+    shutil.copytree(os.path.join(SRC, "panel"), os.path.join(OUT, "panel"), dirs_exist_ok=True)
+    open(os.path.join(OUT, "wrangler.toml"), "w").write('name = "sabrositas-de-mi-tierra"\ncompatibility_date = "2026-09-01"\npages_build_output_dir = "."\n\n[[durable_objects.bindings]]\nname = "ALMACEN"\nclass_name = "Reservas"\nscript_name = "sabrositas-reservas"\n')
 
 def build_preguntas():
     items = preguntas()
@@ -814,7 +923,10 @@ def build_privacidad():
     <h2>Quién es responsable</h2>
     <p>{e(NEG)}, negocio familiar{e(EN_CIUDAD)}. Puedes escribirnos por <a href="https://wa.me/{WA}" data-wa="Tengo una consulta sobre mis datos personales." data-origen="privacidad">WhatsApp</a> para cualquier consulta sobre tus datos.</p>
     <h2>Qué datos recibimos</h2>
-    <p>Cuando haces un pedido por WhatsApp nos compartes tu nombre, tu número, tu dirección y lo que quieres pedir. Esta página no guarda esos datos: el pedido se arma en tu navegador y se envía directamente a WhatsApp.</p>
+    <p>Cuando haces un pedido por WhatsApp nos compartes tu nombre, tu número, tu dirección y lo que quieres pedir. El pedido del carrito se arma en tu navegador y se envía directamente a WhatsApp: la página no lo guarda.</p>
+    <h2>Si haces una reserva</h2>
+    <p>Con tu autorización guardamos tu nombre, tu número de WhatsApp, lo que pediste, el día, la hora, la nota y, si es a domicilio, la dirección. Solo los ve el negocio, con clave. Se borran {RES["guardar_dias"]} días después de la fecha de la reserva, o antes si nos lo pides. Para frenar abusos guardamos por poco tiempo una huella cifrada de tu conexión, que no permite saber quién eres.</p>
+    <h2>Lo que queda en tu navegador</h2>
     <p>Tu pedido en curso se guarda solo en tu propio navegador (almacenamiento local) para que no se pierda mientras navegas. Puedes borrarlo vaciando el pedido.</p>
     <p>Al enviar un pedido, tu navegador recuerda qué productos pediste para que puedas repetirlo. Tu nombre, tu dirección y tu forma de pago solo quedan guardados en tu dispositivo si marcas «Recordar mis datos en este dispositivo». Si quitas la marca, se borran.</p>
     <h2>Para qué los usamos</h2>
@@ -865,9 +977,9 @@ def build_server_files():
     if D.get("indexnow"):
         w(D["indexnow"] + ".txt", D["indexnow"])
     w("llms.txt", "# " + NEG + "\n\n> Negocio familiar de empanadas y arepas en Villa del Prado, Suba, " + CIUDAD + ", Colombia.\n\n"
-      + "- Dirección: " + D["direccion"] + ", " + CIUDAD + "\n- Horario: " + (D["horario_texto"] + " " + cierres()).strip() + "\n- WhatsApp: +" + WA + "\n- Domicilios: " + D["zona_entrega"] + "\n- Pagos: " + D["pagos"] + "\n- Se puede comer en el local o pedir para llevar. El ají va incluido.\n\n## Menú (precio por la página, sin domicilio)\n\n"
+      + "- Dirección: " + D["direccion"] + ", " + CIUDAD + "\n- Horario: " + (D["horario_texto"] + " " + cierres()).strip() + "\n- WhatsApp: +" + WA + "\n- Domicilios: " + D["zona_entrega"] + "\n- Pedido mínimo a domicilio: " + str(MIN_DOM) + " unidades\n- Pagos: " + D["pagos"] + "\n- Se puede comer en el local o pedir para llevar. El ají va incluido.\n\n## Menú (precio por la página, sin domicilio)\n\n"
       + "".join("- [" + p["nombre"] + "](" + URL + "/" + p["id"] + "/): " + money(p["precio"]) + " COP. " + p["resumen"] + "\n" for p in PRODS)
-      + "\n## Páginas\n\n- [El local](" + URL + "/empanadas-villa-del-prado/)\n- [Domicilios](" + URL + "/domicilios/)\n- [Pedidos grandes y calculadora](" + URL + "/pedidos-grandes/)\n- [Preguntas](" + URL + "/preguntas/)\n")
+      + "\n## Páginas\n\n- [El local](" + URL + "/empanadas-villa-del-prado/)\n- [Domicilios](" + URL + "/domicilios/)\n- [Reservar un pedido para un día y una hora](" + URL + "/reservar/)\n- [Pedidos grandes y calculadora](" + URL + "/pedidos-grandes/)\n- [Preguntas](" + URL + "/preguntas/)\n")
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "\n".join(urls) + "\n</urlset>\n")
     open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write("User-agent: *\nAllow: /\n\nSitemap: " + URL + "/sitemap.xml\n")
@@ -877,6 +989,11 @@ def build_server_files():
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000
+
+/panel/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
 
 /js/*
   Cache-Control: public, max-age=31536000, immutable
@@ -899,6 +1016,7 @@ def main():
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
     shutil.copy(os.path.join(SRC, "sitio", "site.css"), os.path.join(OUT, "css", "site.css"))
     shutil.copy(os.path.join(SRC, "sitio", "site.js"), os.path.join(OUT, "js", "site.js"))
+    shutil.copy(os.path.join(SRC, "sitio", "reservar.js"), os.path.join(OUT, "js", "reservar.js"))
     shutil.copy(os.path.join(SRC, "viaje", "viaje.js"), os.path.join(OUT, "js", "viaje.js"))
     for f in ("three.min.js", "lenis.min.js"):
         shutil.copy(os.path.join(SRC, "vendor", f), os.path.join(OUT, "js", f))
@@ -908,8 +1026,8 @@ def main():
         for f in os.listdir(imgdir):
             if not f.startswith("."):
                 shutil.copy(os.path.join(imgdir, f), os.path.join(OUT, "img", f))
-    build_home(); build_products(); build_domicilios(); build_local(); build_grandes(); build_preguntas(); build_3d(); build_privacidad(); build_404()
-    build_server_files()
+    build_home(); build_products(); build_domicilios(); build_local(); build_grandes(); build_reservar(); build_preguntas(); build_3d(); build_privacidad(); build_404()
+    build_server_files(); build_servidor()
 
     print("Listo: " + str(len(PAGES)) + " páginas en public/")
     falta = []
