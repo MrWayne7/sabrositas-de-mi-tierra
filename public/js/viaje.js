@@ -642,6 +642,10 @@ function initScene(){
   var ch1 = new THREE.Mesh(chG, cheeseMat); ch1.scale.set(0.27, 0.055, 0.23); ch1.position.set(0.04, 0.07, -0.02); ch1.rotation.y = 0.7; arepa.add(ch1);
   var ch3 = new THREE.Mesh(chG, cheeseMat); ch3.scale.set(0.12, 0.05, 0.1); ch3.position.set(-0.2, 0.068, 0.17); arepa.add(ch3);
   var ch2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), cheeseMat); ch2.scale.set(0.07, 0.09, 0.055); ch2.position.set(0.36, 0.0, 0.18); arepa.add(ch2);
+  var bocMat = new THREE.MeshStandardMaterial({ color: 0xa3201c, roughness: 0.28, emissive: 0x2a0303 });   // bocadillo
+  [[-0.05, -0.1, 0.3], [0.17, -0.03, -0.4], [0.02, 0.12, 0.9], [-0.22, 0.05, 0.1]].forEach(function(q){
+    var b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.1), bocMat); b.position.set(q[0], 0.145, q[1]); b.rotation.y = q[2]; arepa.add(b);
+  });
   var aSh = blob(1.6, 1.6, 0.45); aSh.position.set(arepa.position.x, 0.06, arepa.position.z); kitchen.add(aSh);
   var POLLO = makeDough(5.3);
   deform(POLLO, { s: 1, f: 1, a: 1, puff: 1, c: 1, k: 0.92 });
@@ -1013,7 +1017,7 @@ function initScene(){
     [0,    'El maizal',  'Todo empieza con maíz amarillo, del bueno.'],
     [0.12, 'La mazorca', 'Se deshoja y se desgrana a mano.'],
     [0.32, 'La masa',    'Grano molido y amasado hasta que quede suavecito.'],
-    [0.5,  'El relleno', 'Papa amarilla y carne guisada. Se dobla y se le hace el repulgue.'],
+    [0.5,  'El relleno', 'Papa amarilla y carne guisada. Se dobla y se cierra el borde.'],
     [0.68, 'La paila',   'Aceite bien caliente. Se fríe al momento de tu pedido.'],
     [0.88, 'A tu mano',  'Doradita, crocante y calientica. Con ají, mejor.']
   ];

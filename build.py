@@ -25,6 +25,8 @@ CIUDAD = D.get("ciudad", "").strip()
 EN_CIUDAD = (" en " + CIUDAD) if CIUDAD else ""
 HOY = datetime.date.today().isoformat()
 PRODS = D["productos"]
+for _q in PRODS:                      # un solo precio para todo, salvo que el producto traiga el suyo
+    _q.setdefault("precio", D["precio_pagina"])
 PID = {p["id"]: p for p in PRODS}
 WA = "".join(c for c in D.get("whatsapp", "") if c.isdigit())
 
@@ -63,7 +65,7 @@ I = {
     "skip": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l7 7-7 7M14 5l7 7-7 7"/></svg>',
 }
 LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z" fill="#E0932C"/>'
-        '<path d="M22 6a28 28 0 0 1 0 52" fill="none" stroke="#A85B12" stroke-width="2.5"/><circle cx="38" cy="24" r="2.6" fill="#A85B12"/><circle cx="44" cy="36" r="2.2" fill="#A85B12"/><circle cx="35" cy="42" r="1.8" fill="#A85B12"/></svg>')
+        '<path d="M22 6a28 28 0 0 1 0 52" fill="none" stroke="#A85B12" stroke-width="2.5"/><circle cx="31" cy="23" r="2.4" fill="#A85B12"/><circle cx="33" cy="36" r="2" fill="#A85B12"/><circle cx="28" cy="45" r="1.7" fill="#A85B12"/></svg>')
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 6a28 28 0 0 1 0 52c-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-4-5-8 0-9-5-1-5-5 0-7z' fill='%23E0932C'/%3E%3C/svg%3E")
 
 NAV = [("/#menu", "Menú", "menu"), ("/domicilios/", "Domicilios", "domicilios"), ("/pedidos-grandes/", "Pedidos grandes", "grandes"),
@@ -75,7 +77,7 @@ def business(extra=None):
         "@context": "https://schema.org", "@type": "Restaurant", "@id": URL + "/#negocio",
         "name": NEG, "url": URL + "/", "image": URL + img("og-sabrositas.jpg"), "logo": URL + img("logo.png"),
         "servesCuisine": ["Colombiana", "Empanadas", "Arepas"], "priceRange": "$",
-        "description": "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso, fritas al momento" + EN_CIUDAD + ".",
+        "description": "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo, fritas al momento" + EN_CIUDAD + ".",
         "acceptsReservations": False,
         "hasMenu": {"@type": "Menu", "name": "Menú", "url": URL + "/#menu", "hasMenuSection": {"@type": "MenuSection", "name": "Nuestros sabores",
             "hasMenuItem": [{"@type": "MenuItem", "name": p["nombre"], "description": p["resumen"], "url": URL + "/" + p["id"] + "/",
@@ -91,6 +93,7 @@ def business(extra=None):
             addr["streetAddress"] = D["direccion"]
         b["address"] = addr
         b["areaServed"] = D.get("zona_entrega") or CIUDAD
+        b["paymentAccepted"] = D.get("pagos", "")
     if D.get("horario"):
         b["openingHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "dayOfWeek": h["dias"], "opens": h["abre"], "closes": h["cierra"]} for h in D["horario"]]
     same = [x for x in (D.get("instagram"), D.get("facebook")) if x]
@@ -146,9 +149,9 @@ def foot_html():
         contacto.append('<li><a href="' + e(D["google_resenas"]) + '" rel="noopener" target="_blank">Déjanos tu reseña en Google</a></li>')
     datos = []
     if D.get("direccion") or CIUDAD:
-        datos.append("<p>" + e(", ".join(x for x in (D.get("direccion", ""), CIUDAD, D.get("departamento", "")) if x)) + "</p>")
+        datos.append("<p>" + e(", ".join(x for x in (D.get("direccion", ""), CIUDAD) if x)) + "</p>")
     if D.get("horario_texto"):
-        datos.append("<p>" + e(D["horario_texto"]) + "</p>")
+        datos.append("<p>" + e(D["horario_texto"][0].upper() + D["horario_texto"][1:]) + "</p>")
     menu = "".join('<li><a href="/' + p["id"] + '/">' + e(p["nombre"]) + "</a></li>" for p in PRODS)
     firma = D.get("firma") or {}
     sello = (' · <a href="' + e(firma["url"]) + '" rel="noopener">' + e(firma["texto"]) + "</a>") if firma.get("url") else ""
@@ -171,8 +174,8 @@ def foot_html():
 def chrome_tail(pagina_nombre):
     cfg = {
         "negocio": NEG, "whatsapp": WA, "pagos": D.get("pagos", ""), "pagina": pagina_nombre, "paginaNombre": FRASE.get(pagina_nombre, "de " + pagina_nombre), "raiz": "/",
-        "lenis": "/js/lenis.min.js", "analitica": D.get("analitica", {}),
-        "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": img("t-" + p["id"] + ".webp")} for p in PRODS},
+        "lenis": "/js/lenis.min.js", "analitica": {k: v for k, v in D.get("analitica", {}).items() if k != "cloudflare_token"},
+        "productos": {p["id"]: {"nombre": p["nombre"], "precio": p["precio"], "img": asset(img("t-" + p["id"] + ".webp"))} for p in PRODS},
     }
     return f'''<div class="drawer" id="drawer" aria-hidden="true">
   <div class="veil" data-close-cart></div>
@@ -227,6 +230,7 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
 <link rel="stylesheet" href="{asset("/css/site.css")}">
 {head_extra}
 {schemas}
+{BEACON}
 </head>
 <body class="{body_cls}">
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -245,16 +249,27 @@ def page(path, title, desc, body, *, active="", dark=False, schema=(), og="og-sa
     open(out, "w", encoding="utf-8").write(doc)
     PAGES.append((path, noindex))
 
+_tok = (D.get("analitica") or {}).get("cloudflare_token")
+# Medición sin cookies de Cloudflare. Clarity sí usa cookies: lo carga site.js cuando la persona acepta.
+BEACON = ("<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='" + json.dumps({"token": _tok}) + "'></script><!-- End Cloudflare Web Analytics -->") if _tok else ""
+
 PAGES = []
 FRASE = {"portada": "principal", "viaje 3D": "del viaje 3D", "404": "de error"}
 for _p in PRODS:
     FRASE[_p["corto"].lower()] = "de la " + _p["nombre"].lower() if _p["nombre"].lower().startswith(("empanada", "arepa")) else "de " + _p["nombre"].lower()
 
+def pieza(p, eager=False, alt=""):
+    """Tres capas transparentes: la empanada se parte (o la arepa recibe el queso y el bocadillo)."""
+    tipo = "arepa" if p["id"].startswith("arepa") else "emp"
+    lz = "" if eager else ' loading="lazy" decoding="async"'
+    capas = "".join('<img class="capa k' + str(i) + '" src="' + asset(img("l" + str(i) + "-" + p["id"] + ".webp")) + '" alt="" width="800" height="600"' + lz + ">" for i in range(3))
+    rol = ' role="img" aria-label="' + e(alt) + '"' if alt else ""
+    return '<span class="pieza ' + tipo + '" data-pieza' + rol + ">" + capas + "</span>"
+
 def prod_card(p, h="h3", lazy=True):
     tag = '<span class="prod-tag">' + e(p["etiqueta"]) + "</span>" if p.get("etiqueta") else ""
-    ld_ = ' loading="lazy" decoding="async"' if lazy else ""
     return f'''<article class="prod">
-  <a class="prod-img" href="/{p["id"]}/" tabindex="-1" aria-hidden="true"><img src="{img("c-" + p["id"] + ".webp")}" alt="" width="800" height="600"{ld_} style="view-transition-name:img-{p["id"]}">{tag}</a>
+  <button class="prod-img f-{p["id"]}" type="button" data-abre aria-pressed="false" aria-label="Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, not lazy)}{tag}</button>
   <div class="prod-body">
     <{h}><a href="/{p["id"]}/">{e(p["nombre"])}</a></{h}>
     <p>{e(p["resumen"])}</p>
@@ -289,9 +304,9 @@ def preguntas():
               + ("El domicilio cuesta " + e(D["costo_domicilio"]) + "." if D.get("costo_domicilio") else "Te confirmamos el valor del domicilio según tu dirección.")
               + ' Más detalles en <a href="/domicilios/">domicilios</a>.']))
     if D.get("horario_texto"):
-        q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"]) + "."]))
+        q.append(("¿Cuál es el horario?", ["Atendemos " + e(D["horario_texto"].rstrip(".")) + "."]))
     q.append(("¿Las empanadas son fritas al momento?", ["Sí. Las armamos con anticipación, pero las freímos cuando llega tu pedido para que te lleguen crocantes y calienticas."]))
-    q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, con queso."]))
+    q.append(("¿De qué es la masa?", ["De maíz. Las empanadas de papa con carne y de papa con pollo llevan la misma masa de maíz, y la arepa también es de maíz, con queso y bocadillo."]))
     q.append(("¿Cómo pago?", ["Puedes pagar con " + e(D.get("pagos") or "efectivo o transferencia") + ". Te confirmamos el total, con domicilio, antes de despachar."]))
     q.append(("¿Cuánto se demora el pedido?", ["Depende de la cantidad y de tu zona. Al recibir tu mensaje te decimos el tiempo estimado de entrega."]))
     q.append(("¿Hacen pedidos grandes para eventos?", ['Sí, para reuniones, cumpleaños, oficinas y eventos. Escríbenos con tiempo desde <a href="/pedidos-grandes/">pedidos grandes</a> para confirmar disponibilidad.']))
@@ -324,14 +339,13 @@ def build_home():
   <div class="wrap hero-grid">
     <div>
       <h1 id="h1"><span class="l"><span>Empanadas</span></span><span class="l"><span>y arepas <span class="dor">sabrositas</span></span></span><span class="l"><span>{e(linea3)}</span></span></h1>
-      <p class="lede">Papa con carne, papa con pollo y arepa de maíz con queso. Receta de familia, masa de maíz y entrega en tu zona.</p>
+      <p class="lede">Papa con carne, papa con pollo y arepa de maíz con queso y bocadillo. Receta de familia, masa de maíz y entrega en tu zona.</p>
       <div class="hero-actions">{wa_btn("Pedir por WhatsApp", "Quiero hacer un pedido.", "hero")}<a class="btn btn-line" href="#menu">Ver el menú</a></div>
       <ul class="hero-facts">{facts_html}</ul>
     </div>
     <div class="hero-art">
-      <div class="halo" aria-hidden="true"></div>
-      <img src="{img("hero.webp")}" alt="Empanadas doradas y una arepa con queso servidas sobre hoja de plátano" width="1000" height="1000" fetchpriority="high">
-      <span class="badge" aria-hidden="true">¡Recién<br>fritas!</span>
+      <button class="hero-pieza" type="button" data-abre aria-pressed="false" aria-label="Partir la empanada para ver el relleno">{pieza(PRODS[0], True)}</button>
+      <a class="precio-sello" href="#menu"><small>Todo a</small>{money(D["precio_pagina"])}</a>
     </div>
   </div>
 </section>
@@ -340,7 +354,7 @@ def build_home():
   <div class="wrap">
     <div class="sec-head"><h2 id="menu-h">Nuestro menú</h2><p>Agrega lo que quieras y cierra el pedido por WhatsApp. Puedes combinar sabores.</p></div>
     {menu_grid("h3", lazy=False)}
-    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Imágenes ilustrativas.</p>
+    <p class="note" style="margin-top:18px;color:var(--texto-2);font-weight:600;font-size:.92rem">Dibujos ilustrativos. Toca cada uno para ver qué lleva. Precio de pedidos por la página, sin domicilio.</p>
   </div>
 </section>
 
@@ -385,9 +399,9 @@ def build_home():
 {cta_final("¿Antojado? Te las freímos ya.", "Escríbenos y en un momento te confirmamos tu pedido.", "Quiero hacer un pedido.", "cta_final_portada")}'''
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": NEG, "url": URL + "/", "inLanguage": "es-CO", "publisher": {"@id": URL + "/#negocio"}}
     title = "Empanadas y arepas" + EN_CIUDAD + " | " + NEG
-    desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
+    desc = "Empanadas de papa con carne, papa con pollo y arepas de maíz con queso y bocadillo" + EN_CIUDAD + ". Receta de familia, fritas al momento. Pide por WhatsApp y recibe en tu zona."
     page("/", title, desc, body, active="", dark=True, schema=[business(), site_ld], pagina="portada",
-         head_extra='<link rel="preload" as="image" href="' + img("hero.webp") + '" fetchpriority="high">')
+         head_extra="".join('<link rel="preload" as="image" href="' + asset(img("l" + str(i) + "-" + PRODS[0]["id"] + ".webp")) + '">' for i in (1, 2)))
 
 def build_products():
     for p in PRODS:
@@ -400,7 +414,7 @@ def build_products():
   <div class="wrap">
     {crumbs_html([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])}
     <div class="pd">
-      <figure class="pd-img"><img src="{img("p-" + p["id"] + ".webp")}" alt="{e(p["nombre"])} recién hecha, ilustración" width="1000" height="1000" fetchpriority="high" style="view-transition-name:img-{p["id"]}"><figcaption>Imagen ilustrativa</figcaption></figure>
+      <div class="pd-img f-{p["id"]}"><button type="button" data-abre aria-pressed="false" aria-label="Ver qué lleva: {e(", ".join(p["ingredientes"]).lower())}">{pieza(p, True)}</button><span class="ilus">Ilustración</span></div>
       <div>
         <h1>{e(p["nombre"])}{e(EN_CIUDAD)}</h1>
         <p class="lede">{e(p["resumen"])}</p>
@@ -417,7 +431,7 @@ def build_products():
           <h2>Qué lleva</h2>
           <ul class="chips">{chips}</ul>
           <h2>Cómo te llega</h2>
-          <p>Se fríe cuando confirmamos tu pedido y sale directo a tu casa. Si quieres ver todo el proceso, del maíz a la paila, mira el <a href="/3d/">viaje 3D de nuestras empanadas</a>.</p>
+          <p>Se prepara cuando confirmamos tu pedido y sale directo a tu casa. Si quieres ver todo el proceso, del maíz a la paila, mira el <a href="/3d/">viaje 3D de nuestras empanadas</a>.</p>
           <p>Para reuniones o eventos, pídela por cantidad desde <a href="/pedidos-grandes/">pedidos grandes</a>. Para saber si llegamos a tu barrio, revisa <a href="/domicilios/">domicilios</a>.</p>
           <h2>Va bien con</h2>
           <p><a href="/{pair["id"]}/">{e(pair["nombre"])}</a>: {e(pair["resumen"][0].lower() + pair["resumen"][1:])}</p>
@@ -438,7 +452,7 @@ def build_products():
                    "offers": {"@type": "Offer", "url": URL + "/" + p["id"] + "/", "price": p["precio"], "priceCurrency": "COP",
                               "availability": "https://schema.org/InStock", "seller": {"@id": URL + "/#negocio"}}}
         title = p["nombre"] + EN_CIUDAD + " | " + NEG
-        desc = p["resumen"] + " " + money(p["precio"]) + " c/u. Frita al momento" + EN_CIUDAD + ". Pídela por WhatsApp con domicilio."
+        desc = p["resumen"] + " " + money(p["precio"]) + " c/u. Recién hecha" + EN_CIUDAD + ". Pídela por WhatsApp con domicilio."
         page("/" + p["id"] + "/", title, desc, body, schema=[prod_ld, crumbs_ld([("/", "Inicio"), ("/#menu", "Menú"), ("/" + p["id"] + "/", p["nombre"])])],
              og="og-" + p["id"] + ".jpg", pagina=p["corto"].lower())
 
@@ -446,8 +460,8 @@ def build_domicilios():
     zona = D.get("zona_entrega")
     barrios = D.get("barrios") or []
     info = []
-    info.append("<div><b>Zona</b><span>" + (e(zona) if zona else "Escríbenos tu dirección y te confirmamos si llegamos.") + "</span></div>")
-    info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"]) if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
+    info.append("<div><b>Zona</b><span>" + (e(zona[0].upper() + zona[1:]) if zona else "Escríbenos tu dirección y te confirmamos si llegamos.") + "</span></div>")
+    info.append("<div><b>Horario</b><span>" + (e(D["horario_texto"][0].upper() + D["horario_texto"][1:]) if D.get("horario_texto") else "Pregúntanos por WhatsApp el horario de hoy.") + "</span></div>")
     info.append("<div><b>Domicilio</b><span>" + (e(D["costo_domicilio"]) if D.get("costo_domicilio") else "El valor depende de tu zona; te lo decimos antes de despachar.") + "</span></div>")
     info.append("<div><b>Pago</b><span>" + e((D.get("pagos") or "efectivo o transferencia").capitalize()) + ".</span></div>")
     bl = ("<h2>Barrios donde entregamos</h2><ul>" + "".join("<li>" + e(b) + "</li>" for b in barrios) + "</ul><p>¿Tu barrio no está en la lista? Escríbenos igual: muchas veces sí llegamos.</p>") if barrios else ""
@@ -543,9 +557,9 @@ def build_3d():
         ("El maizal", "Todo empieza con maíz amarillo. La mazorca se deshoja y se desgrana."),
         ("La masa", "El grano se muele y se amasa hasta que la masa queda suave y se deja estirar."),
         ("El disco", "Con el rodillo se abre la masa en un disco delgado, parejo para que fría bien."),
-        ("El relleno", "Va la papa con carne guisada, o con pollo desmechado. Se dobla en media luna y se cierra con repulgue."),
+        ("El relleno", "Va la papa con carne guisada, o con pollo desmechado. Se dobla en media luna y se cierra el borde."),
         ("La paila", "Aceite bien caliente. Se fríe cuando llega tu pedido, se voltea y sale doradita."),
-        ("A tu mano", "Sale crocante y calientica, lista para comer junto a una arepa de maíz con queso."),
+        ("A tu mano", "Sale crocante y calientica, lista para comer junto a una arepa de maíz con queso y bocadillo."),
     ]
     receta = "".join("<li><div><h3>" + e(t) + "</h3><p>" + e(d) + "</p></div></li>" for t, d in pasos)
     body = f'''<section class="viaje" id="viaje" aria-labelledby="v-h">
@@ -699,7 +713,7 @@ def main():
     if not D.get("instagram"): falta.append("instagram")
     if falta:
         print("Pendiente en datos.json: " + ", ".join(falta))
-    missing = [n for n in ("hero.webp", "viaje-poster.webp", "og-sabrositas.jpg") if not os.path.exists(os.path.join(OUT, "img", n))]
+    missing = [n for n in ("viaje-poster.webp", "og-sabrositas.jpg") if not os.path.exists(os.path.join(OUT, "img", n))]
     if missing:
         print("Faltan imágenes en fuente/img: " + ", ".join(missing))
 

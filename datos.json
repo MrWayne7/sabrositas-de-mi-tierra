@@ -1,46 +1,67 @@
 {
-  "_LEEME": "Edita este archivo y corre: python3 build.py  — Los campos vacíos se ocultan solos en la página. Precios en pesos, sin puntos.",
-
+  "_LEEME": "Edita este archivo y corre: python3 build.py. Los campos vacíos se ocultan solos en la página. Precios en pesos, sin puntos. precio_pagina es el de los pedidos por la web; precio_local solo sale en el menú impreso (menu/crear-menu.py).",
   "negocio": "Sabrositas De Mi Tierra",
   "url": "https://sabrositas-de-mi-tierra.pages.dev",
-
-  "ciudad": "",
-  "departamento": "",
-  "direccion": "",
-  "zona_entrega": "",
-  "barrios": [],
+  "ciudad": "Bogotá",
+  "departamento": "Bogotá D.C.",
+  "direccion": "Carrera 49b con calle 171, Villa del Prado",
+  "zona_entrega": "el norte de Bogotá (Suba y Usaquén)",
+  "barrios": [
+    "Villa del Prado",
+    "Mazurén",
+    "Britalia",
+    "Granada Norte",
+    "Nueva Zelandia",
+    "San José de Bavaria",
+    "Colina Campestre",
+    "Portales del Norte",
+    "Toberín",
+    "Cedritos"
+  ],
   "costo_domicilio": "",
-
-  "whatsapp": "",
-  "telefono_visible": "",
+  "whatsapp": "573245026518",
+  "telefono_visible": "324 502 6518",
   "pagos": "efectivo o transferencia",
-
-  "horario_texto": "",
-  "horario": [],
-
+  "horario_texto": "de lunes a sábado, de 3:00 p.m. a 10:00 p.m.",
+  "horario": [
+    {
+      "dias": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+      ],
+      "abre": "15:00",
+      "cierra": "22:00"
+    }
+  ],
   "instagram": "",
   "facebook": "",
-  "google_resenas": "",
-
+  "google_resenas": "https://search.google.com/local/writereview?placeid=ChIJC3cw0u-FP44RgbGe8Gwll38",
   "analitica": {
-    "cloudflare_token": "",
+    "cloudflare_token": "1f114257b5af4573a41b6d7490db5c4d",
     "ga4": "",
     "clarity": "zk0kjk5azc"
   },
-
-  "precios_confirmados": false,
-
+  "precio_pagina": 3000,
+  "precio_local": 2800,
+  "precios_confirmados": true,
   "productos": [
     {
       "id": "empanada-papa-carne",
       "nombre": "Empanada de papa con carne",
       "corto": "Papa con carne",
-      "precio": 3000,
       "etiqueta": "La clásica",
       "resumen": "Papa amarilla y carne bien guisada, envuelta en masa de maíz crocante. La de toda la vida.",
-      "ingredientes": ["Masa de maíz", "Papa", "Carne guisada"],
+      "ingredientes": [
+        "Masa de maíz",
+        "Papa",
+        "Carne guisada"
+      ],
       "descripcion": [
-        "Nuestra empanada clásica: masa de maíz, papa y carne guisada con receta de la casa. Se arma a mano, se cierra con repulgue y se fríe cuando haces el pedido, no antes.",
+        "Nuestra empanada clásica: masa de maíz, papa y carne guisada con receta de la casa. Se arma a mano y se fríe cuando haces el pedido, no antes.",
         "Por fuera queda doradita y crocante; por dentro, la papa se deshace con el jugo de la carne. Va bien para el algo, para una reunión o para comer en el camino."
       ]
     },
@@ -48,10 +69,13 @@
       "id": "empanada-papa-pollo",
       "nombre": "Empanada de papa con pollo",
       "corto": "Papa con pollo",
-      "precio": 3000,
       "etiqueta": "Favorita",
       "resumen": "Pollo desmechado con papa y guiso casero. Suavecita y con sabor.",
-      "ingredientes": ["Masa de maíz", "Papa", "Pollo desmechado"],
+      "ingredientes": [
+        "Masa de maíz",
+        "Papa",
+        "Pollo desmechado"
+      ],
       "descripcion": [
         "Pollo desmechado y papa, con el guiso de la casa, dentro de la misma masa de maíz de nuestras empanadas. Es más suave que la de carne.",
         "Se fríe al momento, así que te llega calientica. Si no te decides, pide mitad y mitad: en el pedido puedes combinar sabores sin problema."
@@ -59,21 +83,22 @@
     },
     {
       "id": "arepa-maiz-queso",
-      "nombre": "Arepa de maíz con queso",
-      "corto": "Arepa con queso",
-      "precio": 5000,
-      "etiqueta": "Bien quesuda",
-      "resumen": "Maíz asado y queso derretido que se estira. Doradita al punto.",
-      "ingredientes": ["Maíz", "Queso"],
+      "nombre": "Arepa de maíz con queso y bocadillo",
+      "corto": "Queso y bocadillo",
+      "etiqueta": "Dulce y salada",
+      "resumen": "Arepa de maíz con queso derretido y bocadillo de guayaba. Lo salado y lo dulce en la misma mordida.",
+      "ingredientes": [
+        "Maíz",
+        "Queso",
+        "Bocadillo"
+      ],
       "descripcion": [
-        "Arepa de maíz con queso, asada hasta que se tuesta por fuera y el queso se derrite por dentro. Es la compañera perfecta de las empanadas o un antojo completo por sí sola.",
+        "Arepa de maíz con queso y bocadillo, asada hasta que se tuesta por fuera. El queso se derrite y el bocadillo se ablanda con el calor.",
         "Te la entregamos calientica para que el queso todavía se estire. Pídela junto a tus empanadas en el mismo pedido."
       ]
     }
   ],
-
   "resenas": [],
-
   "firma": {
     "texto": "Sitio por BASHI",
     "url": "https://studiobashi.com"

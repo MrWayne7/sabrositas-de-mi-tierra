@@ -39,10 +39,6 @@ function loadAnalytics(){
 }
 (function(){
   var A = C.analitica || {};
-  if (A.cloudflare_token){   // sin cookies: se carga siempre
-    var s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-    s.setAttribute('data-cf-beacon', JSON.stringify({ token: A.cloudflare_token })); document.head.appendChild(s);
-  }
   if (!A.ga4 && !A.clarity) return;
   var ok = null; try { ok = localStorage.getItem('sab_cookies'); } catch (e) {}
   if (ok === 'si'){ loadAnalytics(); return; }
@@ -158,6 +154,17 @@ if (co) co.addEventListener('click', function(e){
   co.target = '_blank'; co.rel = 'noopener';
   track('whatsapp_click', { origen: 'carrito', valor: total(), unidades: count() });
   track('pedido_enviado', { valor: total(), unidades: count() });
+});
+/* ---------- los dibujos se abren: al entrar en pantalla, al pasar el ratón y al tocarlos ---------- */
+$$('[data-abre]').forEach(function(b){
+  var fijo = function(v){ b.classList.toggle('abierta', v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); };
+  b.addEventListener('click', function(){ var v = !b.classList.contains('abierta'); fijo(v); track('ver_relleno'); });
+  if (reduce || !('IntersectionObserver' in window)){ fijo(true); return; }
+  var io = new IntersectionObserver(function(es){
+    if (!es[0].isIntersecting) return;
+    io.disconnect(); setTimeout(function(){ fijo(true); }, b.classList.contains('hero-pieza') ? 1100 : 250);
+  }, { threshold: 0.6 });
+  io.observe(b);
 });
 paint();
 window.addEventListener('storage', function(e){ if (e.key === KEY){ try { cart = JSON.parse(e.newValue || '{}') || {}; } catch (er) {} paint(); } });
